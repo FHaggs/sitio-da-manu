@@ -1,0 +1,32 @@
+import { Cozinha } from './Cozinha.js';
+import { Horta } from './Horta.js';
+import { Galinheiro } from './Galinheiro.js';
+import { Composteira } from './Composteira.js';
+import { Lemna } from './Lemna.js';
+import { Bosque, Futuro } from './Bosque.js';
+import { Minhocario } from './Minhocario.js';
+import { Vaca } from './Vaca.js';
+import { Milharal } from './Milharal.js';
+import { ConstructionSite } from './ConstructionSite.js';
+
+const KINDS = {
+  casa: Cozinha,
+  horta: Horta,
+  galinheiro: Galinheiro,
+  composteira: Composteira,
+  lemna: Lemna,
+  bosque: Bosque,
+  minhocario: Minhocario,
+  vaca: Vaca,
+  milharal: Milharal,
+  futuro: Futuro,
+};
+
+/** Cria o módulo. Os que precisam ser construídos começam como terreno demarcado. */
+export function createModule(def, { built = false } = {}) {
+  if (def.build && !built) return new ConstructionSite(def);
+  const Kind = KINDS[def.kind] ?? Futuro;
+  return new Kind(def);
+}
+
+export { ConstructionSite };

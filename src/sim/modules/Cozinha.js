@@ -1,0 +1,92 @@
+// Cozinha (dentro da casa): verduras + ovos → refeições para a família + restos orgânicos.
+import { FarmModule } from '../FarmModule.js';
+
+export class Cozinha extends FarmModule {
+  constructor(def) {
+    super(def);
+    this.cooking = null; // { id, t }
+  }
+
+  recipe(id) {
+    return this.def.recipes.find((r) => r.id === id);
+  }
+
+  canCook(r) {
+    return Object.entries(r.needs).every(([res, n]) => this.store[res] >= n);
+  }
+
+  tick(dt, sim) {
+    if (!this.cooking) {
+      if (this.isFull('restos')) return; // lixeira cheia: a cozinha para
+      const r = this.def.recipes.find((x) => this.canCook(x));
+      if (!r) return;
+      for (const [res, n] of Object.entries(r.needs)) this.store[res] -= n;
+      this.cooking = { id: r.id, t: 0 };
+      return;
+    }
+    this.cooking.t += dt;
+    if (this.cooking.t >= this.def.cookTime) {
+      const r = this.recipe(this.cooking.id);
+      for (const [res, n] of Object.entries(r.gives)) this.produce(res, n);
+      this.cooking = null;
+      sim.stats.refeicoes++;
+      sim.emit('meal', { recipe: r.id, name: r.name });
+    }
+  }
+
+  problem() {
+    return this.isFull('restos') ? 'A lixeira de restos encheu e a cozinha parou. Leve os restos para as galinhas ou para a composteira.' : null;
+  }
+
+  status(sim) {
+    const r = this.cooking && this.recipe(this.cooking.id);
+    const restos = this.output.restos;
+    const cap = this.def.outputs.restos.cap;
+    const waiting = this.def.recipes.some((x) => this.canCook(x)) ? 'Começando…' : 'Esperando verduras, ovos ou leite';
+    return [
+      {
+        label: 'Fogão a lenha',
+        value: r ? `Fazendo ${r.name.toLowerCase()}` : this.problem() ? 'Parado' : waiting,
+        bar: r ? this.cooking.t / this.def.cookTime : null,
+        tone: this.problem() ? 'bad' : r ? 'ok' : undefined,
+      },
+      { label: 'Refeições servidas', value: `🍲 ${sim.stats.refeicoes}` },
+      {
+        label: 'Restos na lixeira',
+        value: `${restos}/${cap}`,
+        bar: restos / cap,
+        tone: restos >= cap ? 'bad' : restos >= cap * 0.75 ? 'warn' : undefined,
+      },
+    ];
+  }
+
+  bubble() {
+    if (this.problem()) return { icon: '🪰', text: 'lixeira cheia', tone: 'warn' };
+    if (this.output.restos >= 4) return { icon: '🍃', text: String(this.output.restos), tone: 'ready' };
+    if (this.cooking) return { icon: '🍳', text: '', tone: 'info' };
+    return null;
+  }
+
+  actions(sim) {
+    const h = sim.clock.hours;
+    const late = sim.clock.isNight || h >= 18;
+    return late ? [{ id: 'dormir', label: '😴 Dormir até de manhã', enabled: true, primary: true, hint: 'A noite passa e o sítio continua trabalhando.' }] : [];
+  }
+
+  doAction(id, sim) {
+    if (id === 'dormir') return sim.sleep() ? { toast: `Bom dia! Começa o dia ${sim.clock.day}.` } : null;
+    return null;
+  }
+
+  tip() {
+    return 'Receitas: panqueca (1 🥬 + 1 🥚 + 1 🥛), fritada (2 🥬 + 1 🥚), salada (3 🥬), queijo minas (2 🥛), ovos mexidos (2 🥚). Cada uma devolve restos para o sítio.';
+  }
+
+  saveExtra() {
+    return { cooking: this.cooking };
+  }
+
+  loadExtra(d) {
+    this.cooking = d.cooking ?? null;
+  }
+}

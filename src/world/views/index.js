@@ -1,0 +1,29 @@
+// Qual vista 3D usar para cada tipo de módulo.
+import { CasaView } from './CasaView.js';
+import { HortaView } from './HortaView.js';
+import { GalinheiroView } from './GalinheiroView.js';
+import { ComposteiraView } from './ComposteiraView.js';
+import { LemnaView } from './LemnaView.js';
+import { BosqueView } from './BosqueView.js';
+import { MinhocarioView } from './MinhocarioView.js';
+import { VacaView } from './VacaView.js';
+import { MilharalView } from './MilharalView.js';
+import { PlaceholderView } from './PlaceholderView.js';
+
+const VIEWS = {
+  casa: CasaView,
+  horta: HortaView,
+  galinheiro: GalinheiroView,
+  composteira: ComposteiraView,
+  lemna: LemnaView,
+  bosque: BosqueView,
+  minhocario: MinhocarioView,
+  vaca: VacaView,
+  milharal: MilharalView,
+  futuro: PlaceholderView,
+};
+
+export function createView(def) {
+  const View = VIEWS[def.kind] ?? PlaceholderView;
+  return new View(def);
+}
