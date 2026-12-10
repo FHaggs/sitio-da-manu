@@ -37,7 +37,7 @@ const KINDS = {
       [-0.7, 0.2, -0.3, 0.9, '#2c6e31'],
       [0.1, 0.55, -0.6, 0.8, '#358038'],
     ],
-    fruit: { color: '#e8892a', scale: [0.9, 1.25, 0.9] },
+    fruit: { color: '#ee6b2f', scale: [0.9, 1.25, 0.9] },
     flower: '#f7c6d6',
   },
 };
@@ -70,7 +70,9 @@ const HEN_GATE = { x: 1.8, z: 3.5 }; // por onde as galinhas chegam (do lado do 
 const HEN_AREA = { minX: -4.5, maxX: 4.5, minZ: -2.8, maxZ: 2.9 };
 const MAX_STICKS = 10;
 
-const fruitGeo = new THREE.SphereGeometry(0.13, 8, 6);
+const fruitGeo = new THREE.SphereGeometry(0.14, 8, 6);
+const BUNCH_DIR = 0.7; // direção do cacho da bananeira (ângulo em volta do tronco)
+const BUNCH_R = 0.42; // distância do cacho até o tronco
 const flowerGeo = new THREE.OctahedronGeometry(0.075, 0);
 const larvaGeo = new THREE.CapsuleGeometry(0.045, 0.16, 2, 6).rotateZ(Math.PI / 2);
 const stickGeo = new THREE.CylinderGeometry(0.035, 0.05, 1.15, 5).rotateZ(Math.PI / 2);
@@ -155,15 +157,17 @@ export class PomarView extends BuildableView {
       const k = KINDS[t.kind];
       const fruits = [];
       if (t.kind === 'banana') {
-        // cacho pendurado embaixo das folhas, virado para a frente
-        for (let j = 0; j < 3; j++) {
-          fruits.push({ o: new THREE.Vector3(0.22 + (j - 1) * 0.1, -0.3 - j * 0.1, 0.18), scale: [0.55, 1.35, 0.55], color: '#e8d23a', tilt: 0.5 });
+        // cacho pendurado no cabo, para fora das folhas
+        for (let j = 0; j < 4; j++) {
+          const a = BUNCH_DIR + (j % 2 ? 1.3 : -1.3) + (j > 1 ? Math.PI : 0) * 0.5;
+          const o = new THREE.Vector3(Math.sin(BUNCH_DIR) * BUNCH_R + Math.sin(a) * 0.09, -0.32 - Math.floor(j / 2) * 0.2, Math.cos(BUNCH_DIR) * BUNCH_R + Math.cos(a) * 0.09);
+          fruits.push({ o, scale: [0.6, 1.45, 0.6], color: '#f0d43c', tilt: 0.35 });
         }
         larvaSlots.push({ tree: ti, o: new THREE.Vector3(0.7, -0.12, 0.35), yaw: 0.6 });
       } else {
         const n = t.kind === 'manga' ? 4 : 3;
         for (let j = 0; j < n; j++) {
-          const p = onCrown(k.r * 0.95, (j / n) * Math.PI * 2 + ti * 0.7 + 0.4, j % 2 ? -0.35 : 0.15);
+          const p = onCrown(k.r * 1.04, (j / n) * Math.PI * 2 + ti * 0.7 + 0.4, j % 2 ? -0.3 : 0.1);
           fruits.push({ o: p, scale: k.fruit.scale, color: k.fruit.color, tilt: 0 });
         }
         for (let j = 0; j < 9; j++) {
@@ -235,10 +239,11 @@ export class PomarView extends BuildableView {
     if (t.kind === 'banana') {
       // folhas compridas saindo do alto do tronco, caindo para os lados
       // (a inclinação vai direto para a folha, para as sete virarem uma malha só)
+      // seis folhas, com um vão em cima do cacho (que fica na direção +x, +z da árvore)
       const pivot = new THREE.Object3D();
       pivot.rotation.order = 'YXZ';
-      for (let j = 0; j < 7; j++) {
-        pivot.rotation.set(0.35 + (j % 3) * 0.17, (j / 7) * Math.PI * 2 + i, 0);
+      for (let j = 0; j < 6; j++) {
+        pivot.rotation.set(0.35 + (j % 3) * 0.17, BUNCH_DIR + Math.PI / 6 + (j / 6) * Math.PI * 2, 0);
         pivot.updateMatrix();
         const leaf = new THREE.Mesh(leafGeo, mat(j % 2 ? '#5fa83f' : '#4d9636'));
         leaf.position.z = 0.7;
@@ -247,14 +252,16 @@ export class PomarView extends BuildableView {
         leaf.matrix.decompose(leaf.position, leaf.quaternion, leaf.scale);
         crown.add(leaf);
       }
-      // o "coração" da bananeira, pendurado embaixo do cacho
+      // o cacho sai do alto, se curva para fora e termina no "coração" roxo
+      const bx = Math.sin(BUNCH_DIR) * BUNCH_R;
+      const bz = Math.cos(BUNCH_DIR) * BUNCH_R;
+      const green = mat('#7f8f3f');
+      this.pipe(new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(bx * 0.8, 0.12, bz * 0.8), 0.03, green, crown);
+      this.pipe(new THREE.Vector3(bx * 0.8, 0.12, bz * 0.8), new THREE.Vector3(bx, -0.85, bz), 0.028, green, crown);
       const heart = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 6), mat('#7a2f4f'));
       heart.rotation.x = Math.PI;
-      heart.position.set(0.22, -0.75, 0.18);
+      heart.position.set(bx, -0.95, bz);
       crown.add(heart);
-      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 5), mat('#7f8f3f'));
-      stalk.position.set(0.22, -0.4, 0.18);
-      crown.add(stalk);
     } else {
       for (const [x, y, z, r, c] of k.crown) {
         const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(c));

@@ -373,9 +373,9 @@ export const MODULES = [
     name: 'Meliponário',
     icon: '🐝',
     position: [14, 25],
-    rotation: Math.PI,
+    rotation: 0, // as entradas das caixas ficam para o sul (para a câmera)...
     footprint: [3.6, 2.2],
-    interact: [0, 2.0],
+    interact: [0, -2.0], // ...e a Manu mexe por trás: na frente da entrada é o caminho das abelhas
     bubbleHeight: 2.5,
     desc: 'Caixas de abelhas jataí, que não têm ferrão, num cavalete de madeira. As abelhas visitam as flores do pomar: levam o néctar para fazer mel e, de flor em flor, polinizam as árvores.',
     build: {
