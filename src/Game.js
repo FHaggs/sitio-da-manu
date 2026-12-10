@@ -62,7 +62,10 @@ export class Game {
     const save = loadSave();
     this.ui.showWelcome({ hasSave: !!save }).then((choice) => {
       if (choice === 'continuar' && save) this.loadGame(save);
-      else clearSave();
+      else {
+        clearSave();
+        this.sim.weather.load({ seed: 1 + Math.floor(Math.random() * 1e6) }); // cada sítio novo tem seu próprio clima
+      }
       this.paused = false;
       this.canvas.focus();
       // quem terminou a etapa 2 numa versão antiga cai direto no começo da etapa 3
@@ -161,7 +164,8 @@ export class Game {
     const inp = this.input;
     if (inp.consume('KeyE', 'Space')) this.interact();
     if (inp.consume('Escape')) {
-      if (this.ui.cycles.isOpen) this.ui.cycles.close();
+      if (this.ui.shop.isOpen) this.ui.shop.close();
+      else if (this.ui.cycles.isOpen) this.ui.cycles.close();
       else if (this.openId) this.closePanel();
       else this.ui.helpCard.classList.add('hidden');
     }
@@ -186,6 +190,7 @@ export class Game {
     this.openId = id;
     this.player.face(v.group.position.x, v.group.position.z);
     this.ui.cycles.close();
+    this.ui.shop.close();
     this.ui.panel.open(id);
     this.ui.diary.el.classList.add('under-panel');
   }
@@ -234,6 +239,10 @@ export class Game {
   moduleAction(id, actionId) {
     if (actionId === 'dormir') this.ui.sleepFade();
     const r = this.sim.action(id, actionId);
+    if (r?.shop) {
+      this.ui.shop.open();
+      return;
+    }
     if (r?.built) this.pushOut = true;
     if (r?.toast) this.ui.toast(r.toast, { icon: actionId === 'dormir' ? '🌅' : actionId === 'construir' ? '🔨' : '✨', tone: 'good' });
     if (actionId === 'dormir') {
@@ -241,6 +250,19 @@ export class Game {
       this.saveNow();
     }
     this.ui.panel.render();
+  }
+
+  /** Compra uma melhoria ou automação com as moedas do cofrinho. */
+  buy(id) {
+    const r = this.sim.buy(id);
+    if (!r.ok) {
+      const why = r.reason === 'moedas' ? `Faltam ${r.falta} 🪙. Venda mais coisas na feira!` : 'Ainda não dá para comprar isso.';
+      this.ui.toast(why, { icon: '🪙', tone: 'warn', duration: 2500 });
+      return;
+    }
+    this.popupAtPlayer(`−${r.upgrade.cost} 🪙`, 'give');
+    this.ui.panel.render();
+    this.saveNow();
   }
 
   popupAtPlayer(text, tone = 'gain') {

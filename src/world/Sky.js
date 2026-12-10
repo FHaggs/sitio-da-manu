@@ -26,6 +26,15 @@ const KEYS = RAW_KEYS.map((k) => {
 const SUN_UP = 5.6;
 const SUN_DOWN = 18.4;
 
+const _grey = new THREE.Color();
+/** Puxa uma cor para o cinza (céu fechado), escurecendo um pouco. */
+function overcast(c, t, dark) {
+  if (t <= 0) return;
+  const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+  _grey.setRGB(l * dark * 0.95, l * dark * 0.99, l * dark * 1.05);
+  c.lerp(_grey, t);
+}
+
 const skyVert = /* glsl */ `
   varying vec3 vDir;
   void main() {
@@ -180,13 +189,25 @@ export class Sky {
     return k;
   }
 
-  update(dt, hours, focus, camera) {
+  /** `wx` = { rain, cloud } do clima (0 a 1); sem ele o céu fica limpo. */
+  update(dt, hours, focus, camera, wx = null) {
     const k = this.sample(hours);
     this.nightness = k.stars;
+    // céu fechado: tudo fica mais cinza, a luz do sol enfraquece e a neblina chega perto
+    const oc = wx ? clamp((wx.cloud - 0.1) / 0.9, 0, 1) : 0;
+    const rain = wx?.rain ?? 0;
+    this.overcast = oc;
+    overcast(k.top, oc * 0.85, 0.7);
+    overcast(k.bottom, oc * 0.8, 0.82);
+    overcast(k.cloud, oc, 0.6);
+    overcast(k.light, oc * 0.5, 0.9);
+    overcast(k.hs, oc * 0.45, 0.9);
 
     this.uniforms.topColor.value.copy(k.top);
     this.uniforms.bottomColor.value.copy(k.bottom);
     this.scene.fog.color.copy(k.bottom);
+    this.scene.fog.near = 75 - 38 * rain;
+    this.scene.fog.far = 230 - 105 * rain;
 
     // posição do sol (de dia) ou da lua (à noite)
     const isSun = hours >= SUN_UP && hours <= SUN_DOWN;
@@ -200,30 +221,32 @@ export class Sky {
     this.light.position.copy(focus).addScaledVector(this.lightDir, 100);
     this.light.target.position.copy(focus);
     this.light.color.copy(k.light);
-    this.light.intensity = k.li;
+    this.light.intensity = k.li * (1 - 0.62 * oc);
 
     this.hemi.color.copy(k.hs);
     this.hemi.groundColor.copy(k.hg);
-    this.hemi.intensity = k.hi;
+    this.hemi.intensity = k.hi * (1 - 0.12 * oc);
 
     this.dome.position.copy(camera.position);
     this.stars.position.copy(camera.position);
-    this.stars.material.opacity = k.stars;
-    this.stars.visible = k.stars > 0.01;
+    this.stars.material.opacity = k.stars * (1 - oc);
+    this.stars.visible = k.stars * (1 - oc) > 0.01;
 
     const body = isSun ? this.sun : this.moon;
     const other = isSun ? this.moon : this.sun;
-    body.visible = this.sunDir.y > -0.05;
+    body.visible = this.sunDir.y > -0.05 && oc < 0.6;
     other.visible = false;
     body.position.copy(camera.position).addScaledVector(this.sunDir, 380);
     this.uniforms.glowDir.value.copy(this.sunDir);
     this.uniforms.glowColor.value.copy(isSun ? k.light : k.hs);
-    this.uniforms.glowStrength.value = isSun ? 1 : 0.35;
+    this.uniforms.glowStrength.value = (isSun ? 1 : 0.35) * (1 - oc);
 
     this.cloudMat.color.copy(k.cloud);
+    const grow = 1 + 0.9 * oc; // nuvens de chuva: maiores e mais carregadas
     for (const c of this.clouds) {
-      c.position.x += c.userData.speed * dt;
+      c.position.x += c.userData.speed * dt * (1 + oc);
       if (c.position.x > 170) c.position.x = -170;
+      c.scale.set(grow, 1 + 0.5 * oc, grow);
     }
   }
 }

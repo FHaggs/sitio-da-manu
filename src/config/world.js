@@ -26,6 +26,9 @@ export function interactPoint(def) {
   return localToWorld(def, def.interact[0], def.interact[1]);
 }
 
+/** Linha da frente da casa: módulos atrás dela ganham uma trilha que contorna a varanda. */
+const HOUSE_FRONT = -10.2;
+
 /**
  * Trilhas de terra: uma trilha principal da casa até a porteira e
  * um galho saindo dela até a frente de cada módulo.
@@ -36,7 +39,13 @@ export function buildPathSegments(modules) {
     if (def.id === 'casa') continue;
     const p = interactPoint(def);
     if (Math.abs(p.x) < 0.5) continue;
-    segs.push([p, { x: 0, z: p.z }]);
+    if (p.z < HOUSE_FRONT - 0.2) {
+      // atrás da linha da casa: desce até a frente da varanda e depois vai para a trilha principal
+      const corner = { x: p.x, z: HOUSE_FRONT };
+      segs.push([p, corner], [corner, { x: 0, z: HOUSE_FRONT }]);
+    } else {
+      segs.push([p, { x: 0, z: p.z }]);
+    }
   }
   return segs;
 }

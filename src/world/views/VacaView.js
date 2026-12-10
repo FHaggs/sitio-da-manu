@@ -153,7 +153,8 @@ export class VacaView extends BuildableView {
   updateStructure(dt, ctx) {
     const m = ctx.module;
     if (!m) return;
-    const night = ctx.sim?.clock.isNight ?? false;
+    // de noite ou com chuva forte, a Mimosa vai para o abrigo
+    const night = (ctx.sim?.clock.isNight ?? false) || (ctx.weather?.rain ?? 0) > 0.3;
 
     const capim = m.store.capim / m.def.inputs.capim.cap;
     this.hay.visible = m.store.capim > 0;

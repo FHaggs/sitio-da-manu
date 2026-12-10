@@ -81,7 +81,8 @@ export class CyclesPanel {
       const from = linkSources(l)
         .map((id) => MODULE_BY_ID[id].icon)
         .join('/');
-      const route = `${from} ${resIcon(l.res)} → ${MODULE_BY_ID[l.to].icon}`;
+      const route = l.route ?? `${from} ${resIcon(l.res)} → ${MODULE_BY_ID[l.to].icon}`;
+      const auto = l.auto ? '<small>automática: acontece sozinha quando funciona</small>' : '';
       const need = missing([l]);
       if (need.length) {
         return `<div class="link locked">
@@ -95,7 +96,7 @@ export class CyclesPanel {
       return `<div class="link ${f > 0 ? 'on' : ''}">
         <span class="link-dot">${f > 0 ? '✓' : ''}</span>
         <span class="link-route">${route}</span>
-        <span class="link-text">${esc(l.text)}</span>
+        <span class="link-text">${esc(l.text)}${auto}</span>
         <span class="fresh" title="quanto falta para esfriar"><i style="width:${(f * 100).toFixed(0)}%"></i></span>
       </div>`;
     }).join('');

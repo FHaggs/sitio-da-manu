@@ -1,8 +1,10 @@
 // Milharal e capineira: fileiras de milho (colhe e replanta; o pé seco vira palha)
 // e uma touceira de capim-elefante (corta e ele rebrota).
-// Adubo guardado aqui (esterco ou composto) é usado sozinho: milho adubado cresce
-// mais rápido e dá o dobro, capim adubado rebrota 2x mais rápido.
-import { FarmModule } from '../FarmModule.js';
+// Adubo guardado aqui (esterco, composto ou biofertilizante) é usado sozinho: milho adubado
+// cresce mais rápido e dá o dobro, capim adubado rebrota 2x mais rápido. Na seca o capim demora mais.
+import { FarmModule, takeTurn } from '../FarmModule.js';
+
+const ADUBOS = ['esterco', 'composto', 'biofertilizante'];
 
 export class Milharal extends FarmModule {
   constructor(def) {
@@ -11,6 +13,7 @@ export class Milharal extends FarmModule {
     for (let i = 0; i < def.rows; i++) this.rows.push({ growth: 0, adubado: false, left: 0 });
     this.capimProgress = 0; // 0 a 1: o próximo capim
     this.capimAdubo = 0; // quantos capins ainda crescem rápido com a última porção de adubo
+    this.aduboTurn = 0; // os adubos se revezam
   }
 
   /** A Manu acabou de preparar a terra (Simulation.build). */
@@ -26,15 +29,19 @@ export class Milharal extends FarmModule {
   }
 
   adubo() {
-    return this.store.esterco + this.store.composto;
+    return ADUBOS.reduce((s, r) => s + (this.store[r] ?? 0), 0);
   }
 
-  /** Usa uma porção do adubo que tiver mais (empate: esterco). */
+  /** Qual adubo tem mais guardado (empate: esterco). */
+  mainAdubo() {
+    let best = ADUBOS[0];
+    for (const r of ADUBOS) if ((this.store[r] ?? 0) > (this.store[best] ?? 0)) best = r;
+    return best;
+  }
+
+  /** Usa uma porção de adubo, revezando entre os que tiver guardados. */
   takeAdubo() {
-    const r = this.store.esterco >= this.store.composto ? 'esterco' : 'composto';
-    if (this.store[r] < 1) return false;
-    this.store[r] -= 1;
-    return true;
+    return takeTurn(this, ADUBOS) !== null;
   }
 
   adubar(row) {
@@ -42,7 +49,7 @@ export class Milharal extends FarmModule {
     row.adubado = true;
   }
 
-  tick(dt) {
+  tick(dt, sim) {
     for (const row of this.rows) {
       if (row.growth >= 1) continue;
       this.adubar(row); // adubo guardado aduba na hora as fileiras que estão crescendo
@@ -56,7 +63,8 @@ export class Milharal extends FarmModule {
     if (this.isFull('capim')) return; // capim alto: para de crescer até a Manu cortar
     if (this.capimAdubo <= 0 && this.takeAdubo()) this.capimAdubo = this.def.capimPerAdubo;
     const every = this.capimAdubo > 0 ? this.def.capimEveryAdubado : this.def.capimEvery;
-    this.capimProgress += dt / every;
+    const seca = sim?.weather?.dry ? this.def.capimSeca : 1;
+    this.capimProgress += (dt * seca) / every;
     if (this.capimProgress >= 1) {
       this.capimProgress -= 1;
       this.produce('capim', 1);
@@ -101,7 +109,7 @@ export class Milharal extends FarmModule {
     return 'Colher';
   }
 
-  status() {
+  status(sim) {
     const lines = this.rows.map((r, i) => ({
       label: `Fileira de milho ${i + 1}${r.adubado ? ' · adubada' : ''}`,
       value: r.growth >= 1 ? `pronta! ${r.left} 🌽` : `${Math.floor(r.growth * 100)}%`,
@@ -110,14 +118,20 @@ export class Milharal extends FarmModule {
     }));
     const cap = this.def.outputs.capim.cap;
     const capim = this.output.capim;
+    const seca = sim?.weather?.dry ? ' · seca, cresce devagar' : '';
     lines.push({
-      label: `Capim${this.capimAdubo > 0 ? ' · adubado, cresce 2x' : ''}`,
+      label: `Capim${this.capimAdubo > 0 ? ' · adubado, cresce 2x' : ''}${seca}`,
       value: capim >= cap ? `${capim}/${cap} 🌱 alto! corte` : `${capim}/${cap} 🌱`,
       bar: capim / cap,
       tone: capim >= cap ? 'ok' : undefined,
     });
     lines.push({ label: 'Palha seca', value: `${this.output.palha}/${this.def.outputs.palha.cap} 🌾` });
-    lines.push({ label: 'Adubo guardado', value: `💩 ${this.store.esterco}/${this.def.inputs.esterco.cap}  ·  🟫 ${this.store.composto}/${this.def.inputs.composto.cap}` });
+    const known = (r) => !sim || sim.resourceUnlocked(r) || this.store[r] > 0;
+    const adubo = [['esterco', '💩'], ['composto', '🟫'], ['biofertilizante', '🧪']]
+      .filter(([r]) => r !== 'biofertilizante' || known(r))
+      .map(([r, icon]) => `${icon} ${this.store[r]}/${this.def.inputs[r].cap}`)
+      .join('  ·  ');
+    lines.push({ label: 'Adubo guardado', value: adubo });
     return lines;
   }
 
@@ -129,16 +143,17 @@ export class Milharal extends FarmModule {
   }
 
   tip() {
-    return 'Corte o capim que ele rebrota. Esterco ou composto guardado aqui aduba sozinho: milho adubado dá 4 espigas e o capim cresce 2x mais rápido.';
+    return 'Corte o capim que ele rebrota. Esterco, composto ou biofertilizante guardado aqui aduba sozinho: milho adubado dá 4 espigas e o capim cresce 2x mais rápido.';
   }
 
   saveExtra() {
-    return { rows: this.rows.map((r) => ({ ...r })), capimProgress: this.capimProgress, capimAdubo: this.capimAdubo };
+    return { rows: this.rows.map((r) => ({ ...r })), capimProgress: this.capimProgress, capimAdubo: this.capimAdubo, aduboTurn: this.aduboTurn };
   }
 
   loadExtra(d) {
     if (Array.isArray(d.rows)) d.rows.forEach((r, i) => this.rows[i] && Object.assign(this.rows[i], r));
     if (typeof d.capimProgress === 'number') this.capimProgress = d.capimProgress;
     if (typeof d.capimAdubo === 'number') this.capimAdubo = d.capimAdubo;
+    if (typeof d.aduboTurn === 'number') this.aduboTurn = d.aduboTurn;
   }
 }

@@ -103,6 +103,24 @@ export class CasaView extends ModuleView {
 
     this.flies = new Flies(this.group, new THREE.Vector3(2.6, 0.6, 2.6));
 
+    // balde de restos (automação da feira): os restos vão sozinhos para as galinhas
+    this.bucket = this.extra(() => {
+      const x = -3.75;
+      const z = 0.9;
+      this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.38, 12), mat('#f0b429')), x, 0.19, z);
+      this.cyl(0.25, 0.25, 0.03, 12, mat('#d99a1e'), x, 0.38, z);
+      for (const [dx, dz, c] of [
+        [-0.08, 0.02, '#6fae3f'],
+        [0.07, -0.05, '#c98a3b'],
+        [0.02, 0.09, '#8cc152'],
+      ])
+        this.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 0), mat(c)), x + dx, 0.42, z + dz);
+      const handle = this.add(new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.012, 4, 12, Math.PI), mat('#555046')), x, 0.4, z);
+      handle.rotation.y = Math.PI / 2;
+      this.box(0.05, 0.65, 0.05, mat('#8a5a35'), x - 0.32, 0.32, z);
+      this.box(0.36, 0.22, 0.03, mat('#f4efe2'), x - 0.32, 0.62, z + 0.03); // plaquinha
+    });
+
     // colisões
     this.addBox(0, -0.6, 6.7, 4.9);
     this.addCircle(3.6, 1.0, 0.5);
@@ -112,11 +130,16 @@ export class CasaView extends ModuleView {
   update(dt, ctx) {
     super.update(dt, ctx);
     const night = ctx.nightness ?? 0;
-    this.glass.emissiveIntensity = night * 1.5;
-    this.bulb.material.emissiveIntensity = night * 3;
-    this.lamp.intensity = night * 9;
+    // com o painel solar a casa acende lâmpadas de verdade; sem bateria, fica na vela
+    const painel = ctx.sim?.modules?.get('painel');
+    const solar = painel && !painel.isSite;
+    const k = !solar ? 1 : painel.lit ? 1.45 : 0.35;
+    this.glass.emissiveIntensity = night * 1.5 * k;
+    this.bulb.material.emissiveIntensity = night * 3 * k;
+    this.lamp.intensity = night * 9 * k;
     const m = ctx.module;
-    this.smoke.update(dt, !!m?.cooking);
+    this.bucket.visible = !!ctx.sim?.owned?.has('balde-restos');
+    this.smoke.update(dt, !!m?.cooking && !m.cooking.gas); // o biogás queima limpo, sem fumaça
     this.flies.update(dt, !!m?.problem?.());
   }
 }

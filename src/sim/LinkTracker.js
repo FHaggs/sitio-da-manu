@@ -1,5 +1,5 @@
 // Acompanha as ligações entre módulos e os ciclos fechados (Saúde do Sítio).
-import { LINKS, CYCLES, LINK_WINDOW } from '../config/cycles.js';
+import { LINKS, LINK_BY_ID, CYCLES, LINK_WINDOW } from '../config/cycles.js';
 
 export class LinkTracker {
   constructor() {
@@ -10,10 +10,16 @@ export class LinkTracker {
 
   /** Registra uma entrega. Retorna a ligação (e se é a primeira vez). */
   mark(res, to, now) {
-    const link = LINKS.find((l) => l.res === res && l.to === to);
+    const link = LINKS.find((l) => !l.auto && l.res === res && l.to === to);
+    return link ? this.touch(link.id, now) : null;
+  }
+
+  /** Marca uma ligação pelo id (as automáticas são marcadas enquanto funcionam). */
+  touch(id, now) {
+    const link = LINK_BY_ID[id];
     if (!link) return null;
-    const first = this.last[link.id] == null;
-    this.last[link.id] = now;
+    const first = this.last[id] == null;
+    this.last[id] = now;
     return { link, first };
   }
 

@@ -341,7 +341,9 @@ export class Decor {
       list.push(this.grassItem(x, z));
       outside++;
     }
-    this.instanced(grassTuftGeometry(), mat('#ffffff', { vertexColors: true }), list);
+    // material só da grama (a cor da estação pinta a grama sem mexer no resto)
+    this.grassMat = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0 });
+    this.instanced(grassTuftGeometry(), this.grassMat, list);
   }
 
   grassItem(x, z) {

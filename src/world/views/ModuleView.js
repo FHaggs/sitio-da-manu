@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { localToWorld, interactPoint } from '../../config/world.js';
 import { heightAt } from '../Terrain.js';
 import { Flies } from './effects.js';
-import { mergeStaticMeshes } from '../merge.js';
+import { mergeStaticMeshes, mergeColoredMeshes } from '../merge.js';
 
 const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -67,6 +67,16 @@ export class ModuleView {
     return this.add(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), material), x, y, z);
   }
 
+  /** Cano (cilindro) de um ponto `a` até um ponto `b` (THREE.Vector3, coordenadas de `parent`). */
+  pipe(a, b, r, material, parent = this.target) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), 8), material);
+    m.position.copy(a).addScaledVector(dir, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    parent.add(m);
+    return m;
+  }
+
   /** Colisor retangular em coordenadas locais (rotação em múltiplos de 90°). */
   addBox(lx, lz, w, d) {
     const swap = Math.abs(Math.sin(this.def.rotation ?? 0)) > 0.5;
@@ -79,6 +89,22 @@ export class ModuleView {
   addCircle(lx, lz, r) {
     const c = localToWorld(this.def, lx, lz);
     this.colliders.push({ type: 'circle', x: c.x, z: c.z, r });
+  }
+
+  /**
+   * Grupo de peças que só aparece depois de uma compra da feira (melhoria ou automação).
+   * As peças montadas dentro de `build` vão para o grupo, que começa escondido.
+   */
+  extra(build) {
+    const g = this.dyn(new THREE.Group());
+    this.target.add(g);
+    const prev = this.target;
+    this.target = g;
+    build();
+    this.target = prev;
+    mergeColoredMeshes(g);
+    g.visible = false;
+    return g;
   }
 
   /** Marca um objeto que muda durante o jogo (não pode ser mesclado). */

@@ -8,6 +8,10 @@ import { BosqueView } from './BosqueView.js';
 import { MinhocarioView } from './MinhocarioView.js';
 import { VacaView } from './VacaView.js';
 import { MilharalView } from './MilharalView.js';
+import { CisternaView } from './CisternaView.js';
+import { PainelView } from './PainelView.js';
+import { BiodigestorView } from './BiodigestorView.js';
+import { FeiraView } from './FeiraView.js';
 import { PlaceholderView } from './PlaceholderView.js';
 
 const VIEWS = {
@@ -20,6 +24,10 @@ const VIEWS = {
   minhocario: MinhocarioView,
   vaca: VacaView,
   milharal: MilharalView,
+  cisterna: CisternaView,
+  painel: PainelView,
+  biodigestor: BiodigestorView,
+  feira: FeiraView,
   futuro: PlaceholderView,
 };
 

@@ -3,7 +3,7 @@ import { MISSIONS, ETAPAS } from '../config/missions.js';
 
 function matches(cond, e) {
   if (cond.on !== e.type) return false;
-  for (const k of ['module', 'res', 'action', 'id']) {
+  for (const k of ['module', 'res', 'action', 'id', 'kind']) {
     if (cond[k] == null) continue;
     const want = Array.isArray(cond[k]) ? cond[k] : [cond[k]];
     if (!want.includes(e[k])) return false;

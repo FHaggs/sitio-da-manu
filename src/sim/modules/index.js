@@ -7,6 +7,10 @@ import { Bosque, Futuro } from './Bosque.js';
 import { Minhocario } from './Minhocario.js';
 import { Vaca } from './Vaca.js';
 import { Milharal } from './Milharal.js';
+import { Cisterna } from './Cisterna.js';
+import { Painel } from './Painel.js';
+import { Biodigestor } from './Biodigestor.js';
+import { Feira } from './Feira.js';
 import { ConstructionSite } from './ConstructionSite.js';
 
 const KINDS = {
@@ -19,6 +23,10 @@ const KINDS = {
   minhocario: Minhocario,
   vaca: Vaca,
   milharal: Milharal,
+  cisterna: Cisterna,
+  painel: Painel,
+  biodigestor: Biodigestor,
+  feira: Feira,
   futuro: Futuro,
 };
 

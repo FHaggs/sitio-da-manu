@@ -4,6 +4,8 @@
 //
 // from: de onde o recurso costuma vir (pode ser uma lista). Só serve para mostrar
 // e para saber se a ligação já existe: a entrega conta pelo recurso e pelo destino.
+// auto: a ligação acontece sozinha (chuva, cano de gás, fios do painel), enquanto o
+// sistema estiver funcionando. route: como mostrar a ligação na janela dos ciclos.
 
 export const LINK_WINDOW = 360; // segundos de jogo (um dia e meio)
 
@@ -28,6 +30,17 @@ export const LINKS = [
   { id: 'minhoca-galinheiro', res: 'minhoca', from: 'minhocario', to: 'galinheiro', text: 'Minhocas são proteína para as galinhas' },
   { id: 'milho-galinheiro', res: 'milho', from: 'milharal', to: 'galinheiro', text: 'Milho enche a barriga das galinhas' },
   { id: 'palha-composteira', res: 'palha', from: 'milharal', to: 'composteira', text: 'Palha seca equilibra o composto' },
+
+  // etapa 4 · off-grid
+  { id: 'chuva-cisterna', res: 'agua', from: 'cisterna', to: 'cisterna', auto: true, route: '🌧️ 💧 → 🏺', text: 'A chuva do telhado fica guardada na cisterna' },
+  { id: 'agua-horta', res: 'agua', from: 'cisterna', to: 'horta', text: 'Água da cisterna molha a horta' },
+  { id: 'agua-biodigestor', res: 'agua', from: 'cisterna', to: 'biodigestor', text: 'Água dilui o esterco no biodigestor' },
+  { id: 'esterco-biodigestor', res: 'esterco', from: ['vaca', 'galinheiro'], to: 'biodigestor', text: 'Esterco fermenta e vira biogás' },
+  { id: 'biogas-cozinha', res: 'biogas', from: 'biodigestor', to: 'casa', auto: true, text: 'Biogás acende o fogão da cozinha' },
+  { id: 'biofert-horta', res: 'biofertilizante', from: 'biodigestor', to: 'horta', text: 'Biofertilizante aduba a horta' },
+  { id: 'biofert-milharal', res: 'biofertilizante', from: 'biodigestor', to: 'milharal', text: 'Biofertilizante aduba a roça' },
+  { id: 'energia-cisterna', res: 'energia', from: 'painel', to: 'cisterna', auto: true, text: 'O sol liga a bomba d’água da cisterna' },
+  { id: 'energia-casa', res: 'energia', from: 'painel', to: 'casa', auto: true, text: 'O sol guardado na bateria acende a casa à noite' },
 ];
 
 export const LINK_BY_ID = Object.fromEntries(LINKS.map((l) => [l.id, l]));
@@ -73,5 +86,25 @@ export const CYCLES = [
     name: 'Ciclo da Mimosa',
     path: 'Capineira → Mimosa → Cozinha → Minhocas → Galinhas → Capineira',
     links: ['capim-vaca', 'leite-cozinha', 'restos-minhocario', 'minhoca-galinheiro', 'esterco-milharal'],
+  },
+
+  // etapa 4
+  {
+    id: 'agua',
+    name: 'Ciclo da Água',
+    path: 'Chuva → Cisterna → Horta → Nuvens → Chuva',
+    links: ['chuva-cisterna', 'agua-horta'],
+  },
+  {
+    id: 'biogas',
+    name: 'Ciclo do Biogás',
+    path: 'Cozinha → Galinhas → Biodigestor → Cozinha',
+    links: ['restos-galinheiro', 'esterco-biodigestor', 'biogas-cozinha'],
+  },
+  {
+    id: 'biofert',
+    name: 'Ciclo do Biofertilizante',
+    path: 'Capineira → Mimosa → Biodigestor → Capineira',
+    links: ['capim-vaca', 'esterco-biodigestor', 'biofert-milharal'],
   },
 ];

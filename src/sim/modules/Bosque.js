@@ -1,7 +1,9 @@
 // Bosque: as árvores soltam folhas secas, que a Manu junta com o rastelo.
-// Composto ou húmus que sobrar pode adubar as árvores: elas absorvem o adubo aos poucos
-// e, bem nutridas, soltam folhas mais rápido. É a "válvula" para o adubo nunca encalhar.
-import { FarmModule } from '../FarmModule.js';
+// Composto, húmus ou biofertilizante que sobrar pode adubar as árvores: elas absorvem o adubo
+// aos poucos e, bem nutridas, soltam folhas mais rápido. É a "válvula" para o adubo nunca encalhar.
+import { FarmModule, takeTurn } from '../FarmModule.js';
+
+const ADUBOS = ['composto', 'humus', 'biofertilizante'];
 
 export class Bosque extends FarmModule {
   constructor(def) {
@@ -20,8 +22,7 @@ export class Bosque extends FarmModule {
       this.absorb += dt / this.def.aduboTime;
       while (this.absorb >= 1 && this.adubado) {
         this.absorb -= 1;
-        const r = this.store.composto >= this.store.humus ? 'composto' : 'humus';
-        this.store[r] -= 1;
+        takeTurn(this, ADUBOS);
       }
       if (!this.adubado) this.absorb = 0;
     }
@@ -46,7 +47,7 @@ export class Bosque extends FarmModule {
     if (this.adubado) {
       lines.push({
         label: 'Adubo nas árvores',
-        value: `🟫 ${this.store.composto}  ·  🟤 ${this.store.humus}`,
+        value: `🟫 ${this.store.composto}  ·  🟤 ${this.store.humus}  ·  🧪 ${this.store.biofertilizante}`,
         bar: this.storedTotal() / this.def.sharedCap,
         tone: 'ok',
       });
@@ -59,16 +60,17 @@ export class Bosque extends FarmModule {
   }
 
   tip() {
-    return 'Folha seca é o “marrom” da composteira. Sobrou composto ou húmus? As árvores também comem: adubadas, ficam fortes e soltam mais folhas.';
+    return 'Folha seca é o “marrom” da composteira. Sobrou composto, húmus ou biofertilizante? As árvores também comem: adubadas, ficam fortes e soltam mais folhas.';
   }
 
   saveExtra() {
-    return { timer: this.timer, absorb: this.absorb };
+    return { timer: this.timer, absorb: this.absorb, aduboTurn: this.aduboTurn ?? 0 };
   }
 
   loadExtra(d) {
     this.timer = d.timer ?? 0;
     this.absorb = d.absorb ?? 0;
+    this.aduboTurn = d.aduboTurn ?? 0;
   }
 }
 

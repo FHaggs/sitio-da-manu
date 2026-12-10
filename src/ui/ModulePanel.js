@@ -82,7 +82,7 @@ export class ModulePanel {
     );
 
     const problem = m.problem();
-    this.set('problem', problem ? `<span>🪰</span><p>${esc(problem)}</p>` : '');
+    this.set('problem', problem ? `<span>${m.problemIcon?.() ?? '🪰'}</span><p>${esc(problem)}</p>` : '');
 
     this.set(
       'status',
@@ -129,7 +129,8 @@ export class ModulePanel {
     );
 
     // ---- entregar
-    const ins = m.inputKeys();
+    // coisas de etapas que ainda não chegaram (ex.: biofertilizante antes do biodigestor) ficam escondidas
+    const ins = m.inputKeys().filter((r) => m.isSite || sim.resourceUnlocked(r) || m.store[r] > 0);
     const anyIn = ins.some((r) => inv.count(r) > 0 && m.inputSpace(r) > 0);
     this.set(
       'deposit',
@@ -162,7 +163,7 @@ export class ModulePanel {
         .join(''),
     );
 
-    const tip = m.tip();
+    const tip = m.tip(sim);
     this.set('tip', tip ? `<span>💡</span><p>${esc(tip)}</p>` : '');
   }
 }

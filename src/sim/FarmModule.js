@@ -1,6 +1,24 @@
 // Base de todo módulo do sítio: guarda entradas (store) e produtos prontos (output).
 // Cada módulo concreto decide como transformar uma coisa na outra em tick().
 
+/**
+ * Usa uma porção de um dos recursos da lista, revezando (m.aduboTurn guarda a vez).
+ * Assim, com vários adubos guardados, todos vão sendo usados. Retorna o recurso usado.
+ */
+export function takeTurn(m, list) {
+  const n = list.length;
+  const start = (m.aduboTurn ?? 0) % n;
+  for (let i = 0; i < n; i++) {
+    const r = list[(start + i) % n];
+    if ((m.store[r] ?? 0) >= 1) {
+      m.store[r] -= 1;
+      m.aduboTurn = (start + i + 1) % n;
+      return r;
+    }
+  }
+  return null;
+}
+
 export class FarmModule {
   constructor(def) {
     this.def = def;
@@ -71,9 +89,14 @@ export class FarmModule {
     return k;
   }
 
+  /** Limite de uma saída (melhorias podem aumentar). */
+  outputCap(res) {
+    return this.def.outputs[res].cap;
+  }
+
   /** Produz até o limite da saída. Retorna quanto realmente produziu. */
   produce(res, n) {
-    const cap = this.def.outputs[res].cap;
+    const cap = this.outputCap(res);
     const room = Math.max(0, cap - this.output[res]);
     const k = Math.min(n, room);
     this.output[res] += k;
@@ -81,7 +104,7 @@ export class FarmModule {
   }
 
   isFull(res) {
-    return this.output[res] >= this.def.outputs[res].cap;
+    return this.output[res] >= this.outputCap(res);
   }
 
   // ---------------------------------------------------------------- comportamento

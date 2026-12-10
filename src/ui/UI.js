@@ -4,12 +4,13 @@ import { Toasts } from './Toasts.js';
 import { InventoryBar } from './InventoryBar.js';
 import { ModulePanel } from './ModulePanel.js';
 import { CyclesPanel } from './CyclesPanel.js';
+import { ShopPanel } from './ShopPanel.js';
 import { Diary } from './Diary.js';
 import { WorldLabels } from './WorldLabels.js';
 import { resIcon } from '../config/resources.js';
 import { ETAPAS, ETAPA_INTRO } from '../config/missions.js';
 
-export const VERSION = 'versão 0.3 · etapa 3';
+export const VERSION = 'versão 0.6 · etapas 4 e 6';
 
 export class UI {
   constructor(root, game) {
@@ -34,13 +35,19 @@ export class UI {
         <div>
           <div class="brand-title">Sítio da Manu</div>
           <div class="clock"><span class="clock-icon">☀️</span><span class="clock-day">Dia 1</span>·<span class="clock-time">06:30</span></div>
+          <div class="weather"></div>
         </div>`,
     });
+    this.weather = this.brand.querySelector('.weather');
+    this.weatherSig = '';
     this.clockIcon = this.brand.querySelector('.clock-icon');
     this.clockDay = this.brand.querySelector('.clock-day');
     this.clockTime = this.brand.querySelector('.clock-time');
     this.healthBtn = el('button', { class: 'card health', 'aria-label': 'Saúde do Sítio: ver ciclos', onclick: () => this.cycles.toggle() });
-    this.tl.append(this.brand, this.healthBtn);
+    // cofrinho (aparece com a feira): abre as melhorias e automações
+    this.coinBtn = el('button', { class: 'card coins-chip hidden', 'aria-label': 'Moedas: melhorias e automações', onclick: () => this.shop.toggle() });
+    this.coinSig = '';
+    this.tl.append(this.brand, this.healthBtn, this.coinBtn);
 
     // ---- coluna da direita: diário e painel do módulo
     this.tr = el('div', { class: 'hud-tr' });
@@ -68,6 +75,7 @@ export class UI {
 
     this.toasts = new Toasts(root);
     this.cycles = new CyclesPanel(root);
+    this.shop = new ShopPanel(root, game);
     this.fade = el('div', { class: 'fade hidden', html: '<span>💤</span>' });
     root.append(this.fade);
 
@@ -100,6 +108,28 @@ export class UI {
     });
     sim.on('link', (e) => {
       this.toast(e.link.text, { title: 'Nova ligação no sítio!', icon: resIcon(e.link.res), tone: 'good' });
+    });
+    sim.on('buy', (e) => {
+      const u = e.upgrade;
+      this.toast(u.desc, { title: `${u.icon} ${u.name}${u.kind === 'automacao' ? ': automação ligada!' : ': pronto!'}`, icon: '🪙', tone: 'good', duration: 5000 });
+    });
+    // entregas automáticas (bomba, canos, rampas…): um "+1" sobe em cima de quem recebeu
+    this.autoPop = {};
+    sim.on('auto', (e) => {
+      const v = game.world.views.get(e.module);
+      const now = performance.now();
+      if (!v || now - (this.autoPop[e.module] ?? 0) < 1200) return;
+      this.autoPop[e.module] = now;
+      const p = v.interact.clone();
+      p.y += 2.2;
+      this.labels.popup(`+${e.amount} ${resIcon(e.res)}`, p, 'auto');
+    });
+    sim.on('season', (e) => {
+      this.toast(e.season.text, { title: e.season.arrive, icon: e.season.icon, tone: e.season.dry ? 'warn' : 'good', duration: 6000 });
+    });
+    sim.on('rain', (e) => {
+      if (!e.on || !sim.isBuilt('cisterna')) return;
+      this.toast('A calha do telhado está enchendo a cisterna.', { title: 'Começou a chover!', icon: '🌧️', duration: 3500 });
     });
   }
 
@@ -188,6 +218,21 @@ export class UI {
     this.hover.classList.remove('hidden');
   }
 
+  /** Estação, tempo agora e a previsão de amanhã (embaixo do relógio). */
+  updateWeather(sim) {
+    const w = sim.weather;
+    const s = w.season();
+    const now = w.now();
+    const amanha = w.forecast(sim.clock.day + 1);
+    const sig = `${s.id}|${now?.text}|${amanha.text}`;
+    if (sig === this.weatherSig) return;
+    this.weatherSig = sig;
+    this.weather.innerHTML = `<span title="${esc(s.text)}">${s.icon} ${esc(s.name)}</span>${
+      now ? `<span>· ${now.icon} ${esc(now.text)}</span>` : ''
+    }<span class="wx-next" title="previsão para amanhã">· amanhã ${amanha.icon}</span>`;
+    this.weather.title = `${s.name} (dia ${w.seasonDay()} de 3): ${s.text}\nAmanhã: ${amanha.text}`;
+  }
+
   update(dt) {
     const g = this.game;
     const sim = g.sim;
@@ -200,6 +245,7 @@ export class UI {
       this.clockDay.textContent = `Dia ${clock.day}`;
       const h = clock.hours;
       this.clockIcon.textContent = clock.isNight ? '🌙' : h < 7 ? '🌅' : h > 17.5 ? '🌇' : '☀️';
+      this.updateWeather(sim);
     }
 
     const health = Math.round(sim.health() * 100);
@@ -233,6 +279,14 @@ export class UI {
       this.panel.render();
     }
     this.cycles.update(dt, sim);
+    this.shop.update(dt, sim);
+    const showCoins = sim.isBuilt('feira') || sim.coins > 0 || sim.owned.size > 0;
+    const cs = `${showCoins}|${sim.coins}`;
+    if (cs !== this.coinSig) {
+      this.coinSig = cs;
+      this.coinBtn.classList.toggle('hidden', !showCoins);
+      this.coinBtn.innerHTML = `<span class="coin-ico">🪙</span><b>${sim.coins}</b><u>melhorias</u>`;
+    }
     this.labels.update(sim);
 
     // avisa quando um módulo começa a ter problema
@@ -241,7 +295,7 @@ export class UI {
       this.problemTimer = 0.5;
       for (const [id, m] of sim.modules) {
         const p = m.problem();
-        if (p && !this.problems[id]) this.toast(p, { title: `${m.def.icon} ${m.def.name}`, icon: '🪰', tone: 'warn', duration: 5000 });
+        if (p && !this.problems[id]) this.toast(p, { title: `${m.def.icon} ${m.def.name}`, icon: m.problemIcon?.() ?? '🪰', tone: 'warn', duration: 5000 });
         this.problems[id] = !!p;
       }
     }

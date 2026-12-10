@@ -74,6 +74,23 @@ export const RESOURCES = {
     icon: '🌱',
     tip: 'Capim-elefante da capineira: a comida da Mimosa. Corta e ele rebrota.',
   },
+
+  // etapa 4 · off-grid
+  agua: {
+    name: 'Água da chuva',
+    short: 'Água',
+    icon: '💧',
+    tip: 'Água da chuva guardada na cisterna. Molha a horta e dilui o esterco no biodigestor.',
+  },
+  biofertilizante: {
+    name: 'Biofertilizante',
+    icon: '🧪',
+    tip: 'Adubo líquido que sai do biodigestor. Serve para a horta, a roça e as árvores.',
+  },
+
+  // não vão no carrinho: só aparecem nas ligações automáticas
+  biogas: { name: 'Biogás', icon: '🔥', virtual: true },
+  energia: { name: 'Energia do sol', icon: '⚡', virtual: true },
 };
 
 export const resIcon = (id) => RESOURCES[id]?.icon ?? '❔';

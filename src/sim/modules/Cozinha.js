@@ -1,4 +1,5 @@
-// Cozinha (dentro da casa): verduras + ovos → refeições para a família + restos orgânicos.
+// Cozinha (dentro da casa): verduras, ovos, leite… → refeições para a família + restos orgânicos.
+// Com biogás do biodigestor o fogão esquenta na hora e cozinha quase duas vezes mais rápido.
 import { FarmModule } from '../FarmModule.js';
 
 export class Cozinha extends FarmModule {
@@ -21,11 +22,11 @@ export class Cozinha extends FarmModule {
       const r = this.def.recipes.find((x) => this.canCook(x));
       if (!r) return;
       for (const [res, n] of Object.entries(r.needs)) this.store[res] -= n;
-      this.cooking = { id: r.id, t: 0 };
+      this.cooking = { id: r.id, t: 0, gas: this.takeGas(sim) };
       return;
     }
     this.cooking.t += dt;
-    if (this.cooking.t >= this.def.cookTime) {
+    if (this.cooking.t >= this.cookTime()) {
       const r = this.recipe(this.cooking.id);
       for (const [res, n] of Object.entries(r.gives)) this.produce(res, n);
       this.cooking = null;
@@ -34,8 +35,21 @@ export class Cozinha extends FarmModule {
     }
   }
 
+  /** Pega uma porção de biogás para o fogão (se o biodigestor tiver). */
+  takeGas(sim) {
+    const bio = sim.modules.get('biodigestor');
+    if (!sim.isBuilt('biodigestor') || !bio.useGas()) return false;
+    sim.touchLink('biogas-cozinha');
+    sim.stats.biogas = (sim.stats.biogas ?? 0) + 1;
+    return true;
+  }
+
+  cookTime() {
+    return this.cooking?.gas ? this.def.cookTimeGas : this.def.cookTime;
+  }
+
   problem() {
-    return this.isFull('restos') ? 'A lixeira de restos encheu e a cozinha parou. Leve os restos para as galinhas ou para a composteira.' : null;
+    return this.isFull('restos') ? 'A lixeira de restos encheu e a cozinha parou. Leve os restos para as galinhas, a composteira ou as minhocas.' : null;
   }
 
   status(sim) {
@@ -45,9 +59,9 @@ export class Cozinha extends FarmModule {
     const waiting = this.def.recipes.some((x) => this.canCook(x)) ? 'Começando…' : 'Esperando verduras, ovos ou leite';
     return [
       {
-        label: 'Fogão a lenha',
+        label: this.cooking?.gas ? 'Fogão a biogás 🔥' : 'Fogão a lenha',
         value: r ? `Fazendo ${r.name.toLowerCase()}` : this.problem() ? 'Parado' : waiting,
-        bar: r ? this.cooking.t / this.def.cookTime : null,
+        bar: r ? this.cooking.t / this.cookTime() : null,
         tone: this.problem() ? 'bad' : r ? 'ok' : undefined,
       },
       { label: 'Refeições servidas', value: `🍲 ${sim.stats.refeicoes}` },

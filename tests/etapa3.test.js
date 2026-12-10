@@ -4,13 +4,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Simulation } from '../src/sim/Simulation.js';
 import { DAY_SECONDS } from '../src/sim/GameClock.js';
-import { LINKS, CYCLES } from '../src/config/cycles.js';
+import { LINKS, CYCLES, LINK_BY_ID, linkSources } from '../src/config/cycles.js';
 import { MISSIONS } from '../src/config/missions.js';
+import { moduleEtapa } from '../src/config/modules.js';
 import { Milharal } from '../src/sim/modules/Milharal.js';
 import { Vaca } from '../src/sim/modules/Vaca.js';
 import { Minhocario } from '../src/sim/modules/Minhocario.js';
 
 const NOVOS = ['milharal', 'vaca', 'minhocario'];
+
+/** Ligações e ciclos que existem até a etapa 3 (as das etapas seguintes ficam de fora aqui). */
+const ateEtapa3 = (l) => moduleEtapa(l.to) <= 3 && linkSources(l).some((id) => moduleEtapa(id) <= 3);
+const LINKS_3 = LINKS.filter(ateEtapa3);
+const CYCLES_3 = CYCLES.filter((c) => c.links.every((id) => ateEtapa3(LINK_BY_ID[id])));
 
 function sane(sim) {
   for (const m of sim.modules.values()) {
@@ -141,8 +147,10 @@ test('os terrenos da etapa 3 começam demarcados e a saúde conta só o que exis
   assert.equal(LINKS.filter((l) => sim.linkAvailable(l)).length, 9);
   assert.deepEqual(sim.availableCycles().map((c) => c.id).sort(), ['galinhas', 'lemna', 'terra']);
   construirTudo(sim);
-  assert.equal(LINKS.filter((l) => sim.linkAvailable(l)).length, LINKS.length);
-  assert.equal(sim.availableCycles().length, CYCLES.length);
+  assert.equal(LINKS.filter((l) => sim.linkAvailable(l)).length, LINKS_3.length);
+  assert.equal(LINKS_3.length, 18);
+  assert.deepEqual(sim.availableCycles().map((c) => c.id), CYCLES_3.map((c) => c.id));
+  assert.equal(CYCLES_3.length, 6);
 });
 
 test('construir: só com todo o material, e material de obra não liga ciclos', () => {
@@ -445,7 +453,7 @@ test('o sítio todo construído roda 5 dias sozinho sem números estranhos', () 
   assert.ok(sim.modules.get('milharal').rows.every((r) => r.growth >= 1));
 });
 
-test('cuidando bem de tudo, a Manu constrói, fecha os 6 ciclos, chega a 100% e completa o diário', () => {
+test('cuidando bem de tudo, a Manu constrói, fecha os 6 ciclos, chega a 100% e completa o diário da etapa 3', () => {
   const sim = new Simulation();
   const cycles = new Set();
   const built = [];
@@ -453,7 +461,8 @@ test('cuidando bem de tudo, a Manu constrói, fecha os 6 ciclos, chega a 100% e 
   sim.on('built', (e) => built.push(e.module));
   let maxHealth = 0;
   let healthAllBuilt = 0;
-  for (let t = 0; t < 10 * DAY_SECONDS && !sim.missions.done; t += 15) {
+  const naEtapa3 = () => (sim.missions.current?.etapa ?? 99) <= 3;
+  for (let t = 0; t < 10 * DAY_SECONDS && naEtapa3(); t += 15) {
     volta(sim);
     sim.advance(15);
     sane(sim);
@@ -461,9 +470,10 @@ test('cuidando bem de tudo, a Manu constrói, fecha os 6 ciclos, chega a 100% e 
     if (NOVOS.every((id) => sim.isBuilt(id))) healthAllBuilt = Math.max(healthAllBuilt, sim.health());
   }
   assert.deepEqual(built.sort(), [...NOVOS].sort(), 'construiu tudo');
-  assert.deepEqual([...cycles].sort(), CYCLES.map((c) => c.id).sort());
+  assert.deepEqual([...cycles].sort(), CYCLES_3.map((c) => c.id).sort());
   assert.equal(healthAllBuilt, 1, 'saúde 100% com tudo construído');
   assert.ok(sim.stats.leite >= 12, `leite: ${sim.stats.leite}`);
   assert.ok(sim.stats.humus >= 5, `húmus: ${sim.stats.humus}`);
-  assert.ok(sim.missions.done, `missões: ${sim.missions.index}/${MISSIONS.length} (parou em ${sim.missions.current?.id})`);
+  assert.ok(!naEtapa3(), `missões: ${sim.missions.index}/${MISSIONS.length} (parou em ${sim.missions.current?.id})`);
+  assert.equal(sim.missions.current.etapa, 4, 'o diário segue para a etapa 4');
 });

@@ -4,9 +4,17 @@ import { MODULES } from '../config/modules.js';
 import { WORLD, buildPathSegments } from '../config/world.js';
 import { Terrain, heightAt } from './Terrain.js';
 import { Sky } from './Sky.js';
+import { Rain } from './Rain.js';
 import { Decor } from './Decor.js';
 import { createView } from './views/index.js';
 import { clamp } from '../utils/math.js';
+
+const SEASON_TINT = {
+  primavera: new THREE.Color('#ffffff'),
+  verao: new THREE.Color('#eaffe2'),
+  outono: new THREE.Color('#fbe9c4'),
+  inverno: new THREE.Color('#f6d995'),
+};
 
 export class World {
   constructor(scene) {
@@ -16,6 +24,9 @@ export class World {
     this.terrain = new Terrain();
     scene.add(this.terrain.mesh);
     this.sky = new Sky(scene);
+    this.rain = new Rain(scene);
+    this.wx = { rain: 0, cloud: 0.1 };
+    this.seasonTint = new THREE.Color(1, 1, 1);
 
     this.pathSegments = buildPathSegments(MODULES);
     this.views = new Map();
@@ -109,9 +120,29 @@ export class World {
     }
   }
 
+  /** Cor da estação no chão e na grama: verde na chuva, palha na seca. */
+  updateSeason(dt, sim) {
+    const id = sim?.weather?.season().id;
+    const target = SEASON_TINT[id] ?? SEASON_TINT.primavera;
+    const k = 1 - Math.exp(-dt * 0.6);
+    this.seasonTint.lerp(target, k);
+    this.terrain.mesh.material.color.copy(this.seasonTint);
+    this.decor.grassMat?.color.copy(this.seasonTint);
+  }
+
   update(dt, ctx) {
-    this.sky.update(dt, ctx.hours, ctx.focus, ctx.camera);
+    const w = ctx.sim?.weather;
+    if (w) {
+      // as vistas veem a chuva já suavizada (sem pulos quando o jogo acelera a noite)
+      const k = 1 - Math.exp(-dt * 3);
+      this.wx.rain += (w.rainAt() - this.wx.rain) * k;
+      this.wx.cloud += (w.cloudAt() - this.wx.cloud) * k;
+    }
+    ctx.weather = this.wx;
+    this.sky.update(dt, ctx.hours, ctx.focus, ctx.camera, this.wx);
     ctx.nightness = this.sky.nightness;
+    this.rain.update(dt, ctx.focus, this.wx.rain, ctx.nightness);
+    this.updateSeason(dt, ctx.sim);
     for (const v of this.views.values()) {
       ctx.module = ctx.sim?.modules?.get(v.id) ?? null;
       v.update(dt, ctx);

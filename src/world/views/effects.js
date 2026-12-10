@@ -141,3 +141,52 @@ export class DustBurst {
     this.mat.opacity = Math.sin(k * Math.PI) * 0.75;
   }
 }
+
+const sparkGeo = new THREE.OctahedronGeometry(0.08, 0);
+
+/** Brilhinhos que sobem e somem (placa limpa, colheita, missão…). */
+export class Sparkles {
+  constructor(parent, { color = '#fff4b8', count = 14, life = 1.1 } = {}) {
+    this.mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false });
+    this.items = [];
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(sparkGeo, this.mat);
+      m.visible = false;
+      m.userData.dynamic = true;
+      m.userData.noShadow = true;
+      parent.add(m);
+      this.items.push({ m, vx: 0, vy: 0, vz: 0, spin: 0 });
+    }
+    this.life = life;
+    this.t = life;
+  }
+
+  /** Solta os brilhos em volta de (x, y, z), espalhados por uma área `w` × `d`. */
+  play(x, y, z, w = 1, d = 1) {
+    this.t = 0;
+    for (const p of this.items) {
+      p.m.visible = true;
+      p.m.position.set(x + (Math.random() - 0.5) * w, y + Math.random() * 0.3, z + (Math.random() - 0.5) * d);
+      p.vx = (Math.random() - 0.5) * 0.6;
+      p.vy = 0.8 + Math.random() * 1.2;
+      p.vz = (Math.random() - 0.5) * 0.6;
+      p.spin = (Math.random() - 0.5) * 8;
+      p.m.scale.setScalar(0.6 + Math.random() * 0.8);
+    }
+  }
+
+  update(dt) {
+    if (this.t >= this.life) return;
+    this.t = Math.min(this.life, this.t + dt);
+    const k = this.t / this.life;
+    for (const p of this.items) {
+      p.m.visible = k < 1;
+      p.m.position.x += p.vx * dt;
+      p.m.position.y += p.vy * dt;
+      p.m.position.z += p.vz * dt;
+      p.vy *= 1 - dt * 1.5;
+      p.m.rotation.y += p.spin * dt;
+    }
+    this.mat.opacity = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.95;
+  }
+}

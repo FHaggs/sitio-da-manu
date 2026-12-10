@@ -4,6 +4,7 @@
 // interact: ponto local (na frente do módulo, lado +z) onde a Manu interage.
 // build: se existir, o módulo começa como terreno demarcado e a Manu constrói
 //        entregando os materiais de `needs` (veja sim/modules/ConstructionSite.js).
+// etapa: em que etapa do diário o módulo chega (sem etapa = desde o começo).
 // Tempos em segundos de jogo (um dia inteiro = 240 s; a noite passa mais rápido).
 
 const R90 = Math.PI / 2;
@@ -23,6 +24,7 @@ export const MODULES = [
     inputs: { verdura: { cap: 20 }, ovo: { cap: 12 }, leite: { cap: 8 } },
     outputs: { restos: { cap: 12 } },
     cookTime: 16,
+    cookTimeGas: 9, // com biogás o fogão esquenta na hora
     // a cozinha faz a primeira receita da lista que der para fazer
     recipes: [
       { id: 'panqueca', name: 'Panqueca de couve', needs: { verdura: 1, ovo: 1, leite: 1 }, gives: { restos: 1 } },
@@ -42,8 +44,8 @@ export const MODULES = [
     footprint: [7.6, 6.4],
     interact: [0, 4.0],
     bubbleHeight: 2.8,
-    desc: 'Quatro canteiros de alface, couve e cenoura. Canteiro adubado cresce mais rápido e rende mais: o triplo com composto, o quádruplo com húmus.',
-    inputs: { composto: { cap: 8 }, humus: { cap: 8 } },
+    desc: 'Quatro canteiros de alface, couve e cenoura. Canteiro adubado cresce mais rápido e rende mais: o triplo com composto ou biofertilizante, o quádruplo com húmus. Terra seca cresce devagar.',
+    inputs: { composto: { cap: 8 }, humus: { cap: 8 }, biofertilizante: { cap: 8 }, agua: { cap: 6 } },
     outputs: { restos: { cap: 8 } },
     beds: 4,
     growTime: 100,
@@ -52,6 +54,9 @@ export const MODULES = [
     yield: 1,
     yieldAdubado: 3,
     yieldHumus: 4,
+    dryTime: 220, // segundos para a terra molhada secar (sem chuva)
+    waterPerBucket: 0.5, // quanto cada balde de água molha a terra
+    dryFactor: 0.6, // terra seca: os canteiros crescem a 60%
   },
   {
     id: 'galinheiro',
@@ -138,8 +143,8 @@ export const MODULES = [
     footprint: [8.6, 6.0],
     interact: [0, 3.4],
     bubbleHeight: 2.4,
-    desc: 'As árvores do bosque soltam folhas o tempo todo. Folha seca é o “marrom” da composteira. Composto ou húmus que sobrar aduba as árvores.',
-    inputs: { composto: { cap: 12 }, humus: { cap: 12 } },
+    desc: 'As árvores do bosque soltam folhas o tempo todo. Folha seca é o “marrom” da composteira. Composto, húmus ou biofertilizante que sobrar aduba as árvores.',
+    inputs: { composto: { cap: 12 }, humus: { cap: 12 }, biofertilizante: { cap: 12 } },
     sharedCap: 12,
     outputs: { folhas: { cap: 16 } },
     regenEvery: 11,
@@ -152,6 +157,7 @@ export const MODULES = [
   {
     id: 'minhocario',
     kind: 'minhocario',
+    etapa: 3,
     name: 'Minhocário',
     icon: '🪱',
     position: [-5.5, 3.6],
@@ -184,6 +190,7 @@ export const MODULES = [
   {
     id: 'vaca',
     kind: 'vaca',
+    etapa: 3,
     name: 'Curral da Mimosa',
     icon: '🐄',
     position: [22, 4],
@@ -210,6 +217,7 @@ export const MODULES = [
   {
     id: 'milharal',
     kind: 'milharal',
+    etapa: 3,
     name: 'Milharal e capineira',
     icon: '🌽',
     position: [-23, 1.0],
@@ -217,14 +225,14 @@ export const MODULES = [
     footprint: [10, 5.2],
     interact: [0, 3.0],
     bubbleHeight: 3.2,
-    desc: 'Milho para as galinhas, capim para a Mimosa e palha seca para a composteira. Esterco ou composto guardado aqui aduba tudo.',
+    desc: 'Milho para as galinhas, capim para a Mimosa e palha seca para a composteira. Esterco, composto ou biofertilizante guardado aqui aduba tudo.',
     build: {
       needs: { composto: 4, folhas: 4 },
       label: '🌱 Preparar a terra e plantar',
       tip: 'O composto aduba a terra nova e as folhas cobrem o chão para segurar a umidade. Depois é só plantar o milho e o capim.',
       done: 'Roça plantada! O capim já brotou e a primeira fileira de milho está quase no ponto.',
     },
-    inputs: { esterco: { cap: 8 }, composto: { cap: 8 } },
+    inputs: { esterco: { cap: 8 }, composto: { cap: 8 }, biofertilizante: { cap: 8 } },
     outputs: { capim: { cap: 12 }, palha: { cap: 10 } },
     rows: 3,
     growTime: 150,
@@ -235,6 +243,114 @@ export const MODULES = [
     capimEvery: 20,
     capimEveryAdubado: 10,
     capimPerAdubo: 4, // cada porção de adubo deixa 4 capins crescendo rápido
+    capimSeca: 0.7, // na seca o capim cresce mais devagar
+  },
+
+  // ---- Etapa 4 · off-grid: água da chuva, energia do sol e gás do esterco ----
+  {
+    id: 'cisterna',
+    kind: 'cisterna',
+    etapa: 4,
+    name: 'Cisterna',
+    icon: '🏺',
+    position: [7.6, -13.6],
+    rotation: 0,
+    footprint: [3.6, 3.6],
+    interact: [0, 2.3],
+    bubbleHeight: 3.3,
+    desc: 'Guarda a água da chuva que escorre do telhado da casa. Na seca é ela que molha a horta e dilui o esterco do biodigestor.',
+    build: {
+      needs: { verdura: 6, ovo: 6 },
+      label: '🔨 Levantar a cisterna em mutirão',
+      tip: 'Cisterna de placas se faz em mutirão: os vizinhos vêm ajudar e levam verduras e ovos do sítio para casa.',
+      done: 'A cisterna ficou pronta e a calha do telhado já está ligada nela. Quando chover, ela enche sozinha!',
+    },
+    outputs: { agua: { cap: 50 } },
+    startWater: 12, // a primeira água vem do barril da casa
+    rainRate: 0.5, // água por segundo de chuva forte (o telhado da casa é grande)
+    pumpEvery: 4, // a bomba solar leva um balde a cada 4 s
+    pumpEnergy: 4, // energia por balde bombeado
+    pumpReserve: 2, // a bomba sempre deixa um restinho no fundo
+  },
+  {
+    id: 'painel',
+    kind: 'painel',
+    etapa: 4,
+    name: 'Painel solar',
+    icon: '🔆',
+    position: [-9.5, -14.5],
+    rotation: 0,
+    footprint: [6.4, 3.6],
+    interact: [0, 2.4],
+    bubbleHeight: 3.0,
+    desc: 'Placas que transformam a luz do sol em energia. A bateria guarda o que sobra do dia para ligar a bomba d’água e acender a casa à noite.',
+    build: {
+      needs: { leite: 6, milho: 6 },
+      label: '🔨 Instalar as placas e a bateria',
+      tip: 'A cooperativa de energia da cidade troca as placas e a bateria por leite e milho do sítio.',
+      done: 'As placas já estão pegando sol! A bateria vai carregando durante o dia.',
+    },
+    batteryCap: 60,
+    peak: 1.0, // energia por segundo ao meio-dia, com céu limpo e placas limpas
+    dustTime: 600, // segundos para as placas ficarem bem empoeiradas (na seca é mais rápido)
+    dustLoss: 0.65, // placa toda empoeirada perde 65% da energia
+    houseUse: 0.15, // energia por segundo que a casa gasta à noite
+  },
+  {
+    id: 'biodigestor',
+    kind: 'biodigestor',
+    etapa: 4,
+    name: 'Biodigestor',
+    icon: '♨️',
+    position: [22.5, 12],
+    rotation: -R90,
+    footprint: [5.6, 3.2],
+    interact: [0, 2.2],
+    bubbleHeight: 2.6,
+    desc: 'Uma bolsa fechada onde esterco com água fermenta sem ar. Sai biogás, que vai por um cano até o fogão da cozinha, e biofertilizante, um adubo líquido.',
+    build: {
+      needs: { esterco: 6, agua: 6 },
+      label: '🔨 Instalar o biodigestor',
+      tip: 'A primeira carga é esterco com água, meio a meio. A bolsa vai enchendo de gás aos pouquinhos.',
+      done: 'O biodigestor está fermentando! O gás já vai pelo cano até o fogão da cozinha.',
+    },
+    inputs: { esterco: { cap: 10 }, agua: { cap: 10 } },
+    outputs: { biofertilizante: { cap: 10 } },
+    gasCap: 12,
+    loadTime: 30, // segundos para digerir uma carga (1 esterco + 1 água)
+    gasPerLoad: 3,
+    biofertPerLoad: 1,
+  },
+
+  // ---- Etapa 6: progressão ----
+  {
+    id: 'feira',
+    kind: 'feira',
+    etapa: 6,
+    name: 'Banca da feira',
+    icon: '🏪',
+    position: [6.5, 27],
+    rotation: -R90,
+    footprint: [5.0, 3.4],
+    interact: [0, 2.4],
+    bubbleHeight: 3.5,
+    desc: 'Uma banca de bambu perto da porteira. De dia os vizinhos passam e compram o que sobra no sítio: cada produto vira moedas para melhorar o sítio.',
+    build: {
+      needs: { palha: 6, milho: 6 },
+      label: '🔨 Montar a banca da feira',
+      tip: 'A banca é de bambu coberta de palha. O vizinho do bambuzal troca as varas por milho.',
+      done: 'A banca está pronta! Deixe verduras, ovos, leite e adubo nela: os fregueses entram pela porteira das 7h às 18h.',
+    },
+    inputs: {
+      verdura: { cap: 6 },
+      ovo: { cap: 6 },
+      milho: { cap: 6 },
+      leite: { cap: 6 },
+      biofertilizante: { cap: 6 },
+      humus: { cap: 6 },
+    },
+    open: [7, 18], // horário da feira
+    customerEvery: 7, // um freguês a cada 7 s com a feira aberta e a banca com produtos
   },
 
   // ---- Próximas etapas: por enquanto só o terreno demarcado ----
@@ -254,3 +370,6 @@ export const MODULES = [
 ];
 
 export const MODULE_BY_ID = Object.fromEntries(MODULES.map((m) => [m.id, m]));
+
+/** Em que etapa o módulo chega (os da etapa 2 já existem desde o começo). */
+export const moduleEtapa = (id) => MODULE_BY_ID[id]?.etapa ?? MODULE_BY_ID[id]?.future ?? 2;

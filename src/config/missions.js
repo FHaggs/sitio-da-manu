@@ -10,11 +10,15 @@
 export const ETAPAS = {
   2: 'Primeiro ciclo',
   3: 'Ciclo animal',
+  4: 'Off-grid',
+  6: 'Progressão',
 };
 
 /** Aviso que aparece quando o diário entra numa etapa nova. */
 export const ETAPA_INTRO = {
   3: 'O sítio vai ganhar roça e bichos: prepare o milharal, monte o minhocário e construa o curral da Mimosa. Cada terreno demarcado mostra o material que a obra precisa.',
+  4: 'Agora o sítio vai viver do sol e da chuva: guarde água na cisterna, gere energia com o painel solar e transforme esterco em gás no biodigestor. Fique de olho nas estações: na seca, a água guardada faz falta!',
+  6: 'Hora de vender o que sobra! Monte a banca da feira perto da porteira: os vizinhos compram verduras, ovos, leite e adubo. Com as moedas, o sítio ganha melhorias e automações que trabalham sozinhas.',
 };
 
 const ETAPA_2 = [
@@ -235,4 +239,160 @@ const ETAPA_3 = [
   },
 ];
 
-export const MISSIONS = [...ETAPA_2.map((m) => ({ ...m, etapa: 2 })), ...ETAPA_3.map((m) => ({ ...m, etapa: 3 }))];
+const ETAPA_4 = [
+  {
+    id: 'cisterna',
+    text: 'Levante a cisterna em mutirão',
+    hint: 'O terreno fica do lado da casa. Os vizinhos ajudam e levam 6 🥬 verduras e 6 🥚 ovos.',
+    build: 'cisterna',
+    check: (sim) => sim.isBuilt('cisterna'),
+  },
+  {
+    id: 'agua',
+    text: 'Encha o balde na cisterna',
+    hint: 'Ela guarda a chuva que escorre do telhado da casa.',
+    when: { on: 'collect', module: 'cisterna', res: 'agua' },
+  },
+  {
+    id: 'regar',
+    text: 'Leve água para a horta',
+    hint: 'Terra seca cresce devagar. A água fica no regador e molha a terra sozinha.',
+    when: { on: 'deposit', module: 'horta', res: 'agua' },
+  },
+  {
+    id: 'painel',
+    text: 'Instale o painel solar',
+    hint: 'O terreno fica do outro lado da casa. A cooperativa troca as placas por 6 🥛 leite e 6 🌽 milho.',
+    build: 'painel',
+    check: (sim) => sim.isBuilt('painel'),
+  },
+  {
+    id: 'bomba',
+    text: 'Deixe a bomba solar molhar a horta',
+    hint: 'Com energia do sol, a bomba leva a água da cisterna até a horta quando o regador esvazia.',
+    check: (sim) => sim.links.isActive('energia-cisterna', sim.now),
+  },
+  {
+    id: 'biodigestor',
+    text: 'Instale o biodigestor',
+    hint: 'O terreno fica depois do curral da Mimosa. A primeira carga é 6 💩 esterco e 6 💧 água.',
+    build: 'biodigestor',
+    check: (sim) => sim.isBuilt('biodigestor'),
+  },
+  {
+    id: 'gas',
+    text: 'Cozinhe com biogás',
+    hint: 'O gás vai por um cano até o fogão. É só ter comida na cozinha.',
+    stat: 'biogas',
+    target: 1,
+  },
+  {
+    id: 'biofert-roca',
+    text: 'Adube a roça com biofertilizante',
+    hint: 'Biofertilizante é adubo líquido: serve para a roça, a horta e as árvores.',
+    when: { on: 'deposit', module: 'milharal', res: 'biofertilizante' },
+  },
+  {
+    id: 'limpar',
+    text: 'Limpe as placas do painel solar',
+    hint: 'Placa empoeirada pega menos sol. A chuva também lava as placas.',
+    when: { on: 'action', module: 'painel', action: 'limpar' },
+  },
+  {
+    id: 'ciclo-agua',
+    text: 'Feche o Ciclo da Água',
+    hint: 'Chuva → Cisterna → Horta → Nuvens → Chuva',
+    check: (sim) => sim.links.isClosed('agua', sim.now),
+  },
+  {
+    id: 'ciclo-biogas',
+    text: 'Feche o Ciclo do Biogás',
+    hint: 'Cozinha → Galinhas → Biodigestor → Cozinha',
+    check: (sim) => sim.links.isClosed('biogas', sim.now),
+  },
+  {
+    id: 'luz',
+    text: 'Acenda a casa à noite com a energia do sol',
+    hint: 'A bateria guarda a energia do dia. Placas limpas, bateria cheia!',
+    check: (sim) => sim.links.isActive('energia-casa', sim.now),
+  },
+  {
+    id: 'ciclo-biofert',
+    text: 'Feche o Ciclo do Biofertilizante',
+    hint: 'Capineira → Mimosa → Biodigestor → Capineira',
+    check: (sim) => sim.links.isClosed('biofert', sim.now),
+  },
+  {
+    id: 'saude-4',
+    text: 'Saúde do Sítio em 100% com tudo construído',
+    hint: 'Cisterna, painel e biodigestor prontos e todas as ligações ativas ao mesmo tempo.',
+    check: (sim) => ['cisterna', 'painel', 'biodigestor'].every((id) => sim.isBuilt(id)) && sim.health() >= 0.999,
+  },
+];
+
+const ETAPA_6 = [
+  {
+    id: 'feira',
+    text: 'Monte a banca da feira',
+    hint: 'O terreno fica perto da porteira. A banca é de bambu coberta de palha: leve 6 🌾 palha e 6 🌽 milho.',
+    build: 'feira',
+    check: (sim) => sim.isBuilt('feira'),
+  },
+  {
+    id: 'vender',
+    text: 'Deixe produtos na banca',
+    hint: 'Verduras, ovos, milho, leite, biofertilizante ou húmus. Os fregueses compram das 7h às 18h.',
+    when: { on: 'deposit', module: 'feira' },
+  },
+  {
+    id: 'fregueses',
+    text: 'Venda para 5 fregueses',
+    hint: 'Cada freguês que entra pela porteira compra uma coisa. As moedas vão para o cofrinho 🪙.',
+    stat: 'vendas',
+    target: 5,
+  },
+  {
+    id: 'carrinho',
+    text: 'Compre um carrinho maior',
+    hint: 'Abra as melhorias na banca da feira ou no botão 🪙 do canto de cima.',
+    check: (sim) => sim.owned.has('carrinho'),
+  },
+  {
+    id: 'automacao',
+    text: 'Compre uma automação',
+    hint: 'Automações levam as coisas sozinhas de um lugar para outro e deixam as ligações ativas.',
+    check: (sim) => sim.ownedCount('automacao') >= 1,
+  },
+  {
+    id: 'moedas',
+    text: 'Ganhe 100 moedas na feira',
+    hint: 'Banca variada vende mais: cada freguês quer uma coisa diferente.',
+    stat: 'moedas',
+    target: 100,
+  },
+  {
+    id: 'melhorias',
+    text: 'Deixe o sítio maior com mais 2 melhorias',
+    hint: 'Caixa d’água extra, bateria maior ou bolsa de gás maior.',
+    check: (sim) => sim.ownedCount('melhoria') >= 3,
+  },
+  {
+    id: 'automacoes',
+    text: 'Tenha 3 automações trabalhando',
+    hint: 'Com as automações, a Manu tem mais tempo para cuidar do resto.',
+    check: (sim) => sim.ownedCount('automacao') >= 3,
+  },
+  {
+    id: 'saude-6',
+    text: 'Saúde do Sítio em 100% com a feira aberta',
+    hint: 'Todas as ligações ativas ao mesmo tempo. As automações ajudam!',
+    check: (sim) => sim.isBuilt('feira') && sim.health() >= 0.999,
+  },
+];
+
+export const MISSIONS = [
+  ...ETAPA_2.map((m) => ({ ...m, etapa: 2 })),
+  ...ETAPA_3.map((m) => ({ ...m, etapa: 3 })),
+  ...ETAPA_4.map((m) => ({ ...m, etapa: 4 })),
+  ...ETAPA_6.map((m) => ({ ...m, etapa: 6 })),
+];

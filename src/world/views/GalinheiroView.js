@@ -190,7 +190,8 @@ export class GalinheiroView extends ModuleView {
     super.update(dt, ctx);
     const m = ctx.module;
     if (!m) return;
-    const night = ctx.sim?.clock.isNight ?? false;
+    // de noite ou com chuva forte, as galinhas entram no galinheiro
+    const night = (ctx.sim?.clock.isNight ?? false) || (ctx.weather?.rain ?? 0) > 0.3;
 
     this.eggs.forEach((e, i) => (e.visible = i < m.output.ovo));
     const total = m.storedTotal();
