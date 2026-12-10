@@ -252,7 +252,7 @@ export class Game {
       return;
     }
     if (r?.built) this.pushOut = true;
-    if (r?.toast) this.ui.toast(r.toast, { icon: actionId === 'dormir' ? '🌅' : actionId === 'construir' ? '🔨' : '✨', tone: 'good' });
+    if (r?.toast) this.ui.toast(r.toast, { icon: r.icon ?? (actionId === 'dormir' ? '🌅' : actionId === 'construir' ? '🔨' : '✨'), tone: 'good' });
     if (actionId === 'dormir') {
       this.closePanel();
       this.saveNow();

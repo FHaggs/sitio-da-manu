@@ -11,6 +11,7 @@ export const ETAPAS = {
   2: 'Primeiro ciclo',
   3: 'Ciclo animal',
   4: 'Off-grid',
+  5: 'Pomar e abelhas',
   6: 'Progressão',
 };
 
@@ -18,7 +19,8 @@ export const ETAPAS = {
 export const ETAPA_INTRO = {
   3: 'O sítio vai ganhar roça e bichos: prepare o milharal, monte o minhocário e construa o curral da Mimosa. Cada terreno demarcado mostra o material que a obra precisa.',
   4: 'Agora o sítio vai viver do sol e da chuva: guarde água na cisterna, gere energia com o painel solar e transforme esterco em gás no biodigestor. Fique de olho nas estações: na seca, a água guardada faz falta!',
-  6: 'Hora de vender o que sobra! Monte a banca da feira perto da porteira: os vizinhos compram verduras, ovos, leite e adubo. Com as moedas, o sítio ganha melhorias e automações que trabalham sozinhas.',
+  5: 'Hora de plantar uma floresta que dá comida! No pomar, bananeiras, laranjeiras e mangueiras crescem juntas, como numa mata. Pode os galhos para o composto, chame as galinhas para comer as lagartas e traga abelhas sem ferrão para polinizar as flores.',
+  6: 'Hora de vender o que sobra! Monte a banca da feira perto da porteira: os vizinhos compram verduras, ovos, frutas, mel, leite e adubo. Com as moedas, o sítio ganha melhorias e automações que trabalham sozinhas.',
 };
 
 const ETAPA_2 = [
@@ -330,6 +332,107 @@ const ETAPA_4 = [
   },
 ];
 
+const ETAPA_5 = [
+  {
+    id: 'pomar',
+    text: 'Plante a agrofloresta no pomar',
+    hint: 'O terreno fica entre o aquário de Lemna e a porteira. Leve 4 🟤 húmus para as covas, 6 💧 água para regar as mudas e 6 🍂 folhas para cobrir o chão.',
+    build: 'pomar',
+    check: (sim) => sim.isBuilt('pomar'),
+  },
+  {
+    id: 'frutas',
+    text: 'Colha as primeiras frutas',
+    hint: 'A bananeira é a primeira a dar fruta. Laranja e manga demoram mais.',
+    when: { on: 'collect', module: 'pomar', res: 'fruta' },
+  },
+  {
+    id: 'frutas-cozinha',
+    text: 'Leve frutas para a cozinha',
+    hint: 'Salada de frutas, vitamina de banana… e as cascas voltam como restos.',
+    when: { on: 'deposit', module: 'casa', res: 'fruta' },
+  },
+  {
+    id: 'adubar-pomar',
+    text: 'Adube o pomar com composto',
+    hint: 'Árvore adubada cresce mais rápido e dá mais frutas. Húmus e biofertilizante também servem.',
+    when: { on: 'deposit', module: 'pomar', res: 'composto' },
+  },
+  {
+    id: 'podar',
+    text: 'Pode as árvores do pomar',
+    hint: 'A poda abre a copa para o sol entrar. E os galhos não são lixo!',
+    when: { on: 'action', module: 'pomar', action: 'podar' },
+  },
+  {
+    id: 'galhos',
+    text: 'Leve os galhos da poda para a composteira',
+    hint: 'Galho picado é material seco, como as folhas e a palha.',
+    when: { on: 'deposit', module: 'composteira', res: 'galhos' },
+  },
+  {
+    id: 'galinhas-pomar',
+    text: 'Chame as galinhas para comer as lagartas',
+    hint: 'É no painel do pomar. Elas comem os bichinhos (proteína para elas!) e adubam o chão. Nada de veneno.',
+    when: { on: 'action', module: 'pomar', action: 'galinhas' },
+  },
+  {
+    id: 'colmeias',
+    text: 'Monte o meliponário',
+    hint: 'O terreno fica atrás do pomar. Leve 4 🪵 galhos para o cavalete e 4 🍊 frutas para trocar pela primeira colmeia de jataí.',
+    build: 'colmeias',
+    check: (sim) => sim.isBuilt('colmeias'),
+  },
+  {
+    id: 'polinizar',
+    text: 'Deixe as abelhas polinizarem o pomar',
+    hint: 'Com sol e sem chuva, as abelhas visitam as flores sozinhas. Flor polinizada vira fruta!',
+    check: (sim) => sim.links.isActive('abelhas-pomar', sim.now),
+  },
+  {
+    id: 'mel',
+    text: 'Colha o mel',
+    hint: 'As jataís não têm ferrão: dá para colher sem medo.',
+    when: { on: 'collect', module: 'colmeias', res: 'mel' },
+  },
+  {
+    id: 'mel-cozinha',
+    text: 'Leve mel para a cozinha',
+    hint: 'Bolo de mel e doce de manga com mel: a família adora.',
+    when: { on: 'deposit', module: 'casa', res: 'mel' },
+  },
+  {
+    id: 'dividir',
+    text: 'Divida a colmeia em duas',
+    hint: 'Quando a colmeia ficar forte, metade das abelhas vai para uma caixa nova. Mais abelhas, mais flores polinizadas.',
+    check: (sim) => sim.isBuilt('colmeias') && sim.modules.get('colmeias').colonies >= 2,
+  },
+  {
+    id: 'ciclo-pomar',
+    text: 'Feche o Ciclo do Pomar',
+    hint: 'Pomar → Cozinha → Composteira → Pomar',
+    check: (sim) => sim.links.isClosed('pomar', sim.now),
+  },
+  {
+    id: 'ciclo-abelhas',
+    text: 'Feche o Ciclo das Abelhas',
+    hint: 'As flores alimentam as abelhas e as abelhas fazem as flores virarem frutas.',
+    check: (sim) => sim.links.isClosed('abelhas', sim.now),
+  },
+  {
+    id: 'ciclo-agrofloresta',
+    text: 'Feche o Ciclo da Agrofloresta',
+    hint: 'Galhos da poda na composteira, composto no pomar e as galinhas ciscando embaixo das árvores.',
+    check: (sim) => sim.links.isClosed('agrofloresta', sim.now),
+  },
+  {
+    id: 'saude-5',
+    text: 'Saúde do Sítio em 100% com o pomar e as abelhas',
+    hint: 'Pomar e meliponário prontos e todas as ligações ativas ao mesmo tempo.',
+    check: (sim) => ['pomar', 'colmeias'].every((id) => sim.isBuilt(id)) && sim.health() >= 0.999,
+  },
+];
+
 const ETAPA_6 = [
   {
     id: 'feira',
@@ -341,7 +444,7 @@ const ETAPA_6 = [
   {
     id: 'vender',
     text: 'Deixe produtos na banca',
-    hint: 'Verduras, ovos, milho, leite, biofertilizante ou húmus. Os fregueses compram das 7h às 18h.',
+    hint: 'Verduras, ovos, frutas, milho, leite, adubo ou mel. Os fregueses compram das 7h às 18h.',
     when: { on: 'deposit', module: 'feira' },
   },
   {
@@ -394,5 +497,6 @@ export const MISSIONS = [
   ...ETAPA_2.map((m) => ({ ...m, etapa: 2 })),
   ...ETAPA_3.map((m) => ({ ...m, etapa: 3 })),
   ...ETAPA_4.map((m) => ({ ...m, etapa: 4 })),
+  ...ETAPA_5.map((m) => ({ ...m, etapa: 5 })),
   ...ETAPA_6.map((m) => ({ ...m, etapa: 6 })),
 ];

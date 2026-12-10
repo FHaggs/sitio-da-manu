@@ -11,6 +11,8 @@ import { MilharalView } from './MilharalView.js';
 import { CisternaView } from './CisternaView.js';
 import { PainelView } from './PainelView.js';
 import { BiodigestorView } from './BiodigestorView.js';
+import { PomarView } from './PomarView.js';
+import { ColmeiaView } from './ColmeiaView.js';
 import { FeiraView } from './FeiraView.js';
 import { PlaceholderView } from './PlaceholderView.js';
 
@@ -27,6 +29,8 @@ const VIEWS = {
   cisterna: CisternaView,
   painel: PainelView,
   biodigestor: BiodigestorView,
+  pomar: PomarView,
+  colmeias: ColmeiaView,
   feira: FeiraView,
   futuro: PlaceholderView,
 };

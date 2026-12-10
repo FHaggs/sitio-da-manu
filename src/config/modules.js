@@ -7,6 +7,8 @@
 // etapa: em que etapa do diário o módulo chega (sem etapa = desde o começo).
 // Tempos em segundos de jogo (um dia inteiro = 240 s; a noite passa mais rápido).
 
+import { SELLABLE } from './economy.js';
+
 const R90 = Math.PI / 2;
 
 export const MODULES = [
@@ -21,17 +23,22 @@ export const MODULES = [
     interact: [0, 4.3],
     bubbleHeight: 6.4,
     desc: 'A cozinha transforma verduras, ovos e leite em refeições para a família. Cascas e talos que sobram voltam para o sítio como restos orgânicos.',
-    inputs: { verdura: { cap: 20 }, ovo: { cap: 12 }, leite: { cap: 8 } },
+    inputs: { verdura: { cap: 20 }, ovo: { cap: 12 }, leite: { cap: 8 }, fruta: { cap: 8 }, mel: { cap: 4 } },
     outputs: { restos: { cap: 12 } },
     cookTime: 16,
     cookTimeGas: 9, // com biogás o fogão esquenta na hora
-    // a cozinha faz a primeira receita da lista que der para fazer
+    // o cardápio varia: depois de cada receita, a cozinha tenta a próxima da lista que der para fazer
     recipes: [
       { id: 'panqueca', name: 'Panqueca de couve', needs: { verdura: 1, ovo: 1, leite: 1 }, gives: { restos: 1 } },
       { id: 'fritada', name: 'Fritada de verduras', needs: { verdura: 2, ovo: 1 }, gives: { restos: 1 } },
       { id: 'salada', name: 'Salada da horta', needs: { verdura: 3 }, gives: { restos: 1 } },
       { id: 'queijo', name: 'Queijo minas', needs: { leite: 2 }, gives: { restos: 1 } },
       { id: 'ovos', name: 'Ovos mexidos', needs: { ovo: 2 }, gives: { restos: 1 } },
+      // etapa 5: frutas do pomar e mel das abelhas
+      { id: 'salada-frutas', name: 'Salada de frutas', needs: { fruta: 2 }, gives: { restos: 1 } },
+      { id: 'vitamina', name: 'Vitamina de banana', needs: { fruta: 1, leite: 1 }, gives: { restos: 1 } },
+      { id: 'bolo-mel', name: 'Bolo de mel', needs: { mel: 1, ovo: 1, leite: 1 }, gives: { restos: 1 } },
+      { id: 'doce', name: 'Doce de manga com mel', needs: { fruta: 2, mel: 1 }, gives: { restos: 1 } },
     ],
   },
   {
@@ -98,12 +105,12 @@ export const MODULES = [
     footprint: [5.8, 3.0],
     interact: [0, 2.6],
     bubbleHeight: 2.6,
-    desc: 'Três baias de compostagem. Misture material verde (restos, esterco) com material seco (folhas, palha) e o tempo faz o resto.',
-    inputs: { restos: { cap: 24 }, esterco: { cap: 24 }, folhas: { cap: 24 }, palha: { cap: 24 } },
+    desc: 'Três baias de compostagem. Misture material verde (restos, esterco) com material seco (folhas, palha, galhos) e o tempo faz o resto.',
+    inputs: { restos: { cap: 24 }, esterco: { cap: 24 }, folhas: { cap: 24 }, palha: { cap: 24 }, galhos: { cap: 24 } },
     sharedCap: 24,
     outputs: { composto: { cap: 12 } },
     greens: ['esterco', 'restos'],
-    browns: ['folhas', 'palha'],
+    browns: ['folhas', 'palha', 'galhos'],
     unitTime: 20,
     turnDuration: 60,
     turnBoost: 2,
@@ -322,6 +329,72 @@ export const MODULES = [
     biofertPerLoad: 1,
   },
 
+  // ---- Etapa 5 · pomar e abelhas: a agrofloresta e o meliponário ----
+  {
+    id: 'pomar',
+    kind: 'pomar',
+    etapa: 5,
+    name: 'Pomar agroflorestal',
+    icon: '🍊',
+    position: [12, 19],
+    rotation: Math.PI,
+    footprint: [10, 6.4],
+    interact: [0, 3.6],
+    bubbleHeight: 4.4,
+    hitHeight: 4,
+    desc: 'Uma agrofloresta: bananeiras, laranjeiras e mangueiras crescendo juntas com o feijão-guandu, que cresce rápido e vira adubo na poda. As abelhas polinizam as flores e as galinhas comem as lagartas.',
+    build: {
+      needs: { humus: 4, agua: 6, folhas: 6 },
+      label: '🌱 Plantar a agrofloresta',
+      tip: 'O húmus vai no fundo das covas, a água rega as mudas e as folhas secas cobrem o chão para segurar a umidade.',
+      done: 'Mudas plantadas! As bananeiras crescem rápido e já têm as primeiras frutas. Laranja e manga demoram mais.',
+    },
+    inputs: { composto: { cap: 8 }, humus: { cap: 8 }, biofertilizante: { cap: 8 } },
+    sharedCap: 8,
+    outputs: { fruta: { cap: 10 }, galhos: { cap: 8 } },
+    startMaturity: 0.3, // as mudas já chegam com um palmo (e as bananeiras crescem rápido)
+    growTime: 480, // segundos para a agrofloresta ficar adulta (adubada cresce mais rápido)
+    fruitEvery: 20, // uma fruta a cada 20 s com a agrofloresta adulta (sem adubo nem abelhas)
+    aduboTime: 40, // cada porção de adubo deixa as árvores adubadas por 40 s
+    aduboBoost: 1.5, // adubadas: crescem e dão frutas 1,5x mais rápido
+    polinizacaoBoost: 1.6, // flores visitadas pelas abelhas: 1,6x mais frutas
+    galhadaTime: 240, // em um dia a copa fecha e falta luz embaixo
+    podaMin: 0.4, // a partir daqui já dá para podar
+    galhosPorPoda: 6, // poda da copa toda fechada rende 6 galhos
+    pragaTime: 300, // sem as galinhas, as lagartas tomam conta em 300 s
+    henTime: 90, // as galinhas ficam 90 s ciscando no pomar
+    henEat: 20, // e limpam todas as lagartas em 20 s
+    seca: 0.7, // na seca as árvores dão menos frutas
+  },
+  {
+    id: 'colmeias',
+    kind: 'colmeias',
+    etapa: 5,
+    name: 'Meliponário',
+    icon: '🐝',
+    position: [14, 25],
+    rotation: Math.PI,
+    footprint: [3.6, 2.2],
+    interact: [0, 2.0],
+    bubbleHeight: 2.5,
+    desc: 'Caixas de abelhas jataí, que não têm ferrão, num cavalete de madeira. As abelhas visitam as flores do pomar: levam o néctar para fazer mel e, de flor em flor, polinizam as árvores.',
+    build: {
+      needs: { galhos: 4, fruta: 4 },
+      label: '🔨 Montar o meliponário',
+      tip: 'Os galhos da poda viram o cavalete e o telhadinho das caixas. O vizinho que cria abelhas troca a primeira colmeia de jataí por frutas do pomar.',
+      done: 'A primeira colmeia chegou! Com sol e flores, as abelhas já saem para visitar o pomar.',
+    },
+    outputs: { mel: { cap: 6 } },
+    startColonies: 1,
+    maxColonies: 3,
+    honeyEvery: 60, // segundos para uma colmeia forte fazer um pote de mel, com muitas flores
+    growTime: 180, // com flores, uma colmeia fica forte em 180 s de sol
+    splitAt: 0.8, // força para poder dividir a colmeia
+    pollinationTime: 60, // as flores visitadas ficam polinizadas por 60 s
+    wildFlowers: 0.3, // flores do mato e do bosque (o resto vem do pomar)
+    flyHours: [6.5, 17.5], // as abelhas saem com sol
+  },
+
   // ---- Etapa 6: progressão ----
   {
     id: 'feira',
@@ -339,33 +412,11 @@ export const MODULES = [
       needs: { palha: 6, milho: 6 },
       label: '🔨 Montar a banca da feira',
       tip: 'A banca é de bambu coberta de palha. O vizinho do bambuzal troca as varas por milho.',
-      done: 'A banca está pronta! Deixe verduras, ovos, leite e adubo nela: os fregueses entram pela porteira das 7h às 18h.',
+      done: 'A banca está pronta! Deixe verduras, ovos, frutas, mel, leite e adubo nela: os fregueses entram pela porteira das 7h às 18h.',
     },
-    inputs: {
-      verdura: { cap: 6 },
-      ovo: { cap: 6 },
-      milho: { cap: 6 },
-      leite: { cap: 6 },
-      biofertilizante: { cap: 6 },
-      humus: { cap: 6 },
-    },
+    inputs: Object.fromEntries(SELLABLE.map((r) => [r, { cap: 6 }])), // tudo o que tem preço (config/economy.js)
     open: [7, 18], // horário da feira
     customerEvery: 7, // um freguês a cada 7 s com a feira aberta e a banca com produtos
-  },
-
-  // ---- Próximas etapas: por enquanto só o terreno demarcado ----
-  {
-    id: 'pomar',
-    kind: 'futuro',
-    future: 5,
-    name: 'Pomar',
-    icon: '🍊',
-    position: [12, 19],
-    rotation: Math.PI,
-    footprint: [10, 6.4],
-    interact: [0, 3.6],
-    bubbleHeight: 3,
-    desc: 'Agrofloresta com laranja, banana e manga. Cresce devagar, mas é o investimento de longo prazo.',
   },
 ];
 

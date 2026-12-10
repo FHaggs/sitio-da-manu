@@ -24,6 +24,9 @@ const COLLECT_STATS = {
   capim: 'capim',
   minhoca: 'minhocas',
   agua: 'agua',
+  fruta: 'frutas',
+  galhos: 'galhos',
+  mel: 'mel',
 };
 
 export class Simulation {
@@ -50,6 +53,9 @@ export class Simulation {
       agua: 0,
       biogas: 0,
       biofertilizante: 0,
+      frutas: 0,
+      galhos: 0,
+      mel: 0,
       vendas: 0,
       moedas: 0, // moedas ganhas na feira (o cofrinho é sim.coins)
     };

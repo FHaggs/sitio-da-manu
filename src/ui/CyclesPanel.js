@@ -82,7 +82,7 @@ export class CyclesPanel {
         .map((id) => MODULE_BY_ID[id].icon)
         .join('/');
       const route = l.route ?? `${from} ${resIcon(l.res)} → ${MODULE_BY_ID[l.to].icon}`;
-      const auto = l.auto ? '<small>automática: acontece sozinha quando funciona</small>' : '';
+      const auto = l.how ? `<small>${esc(l.how)}</small>` : l.auto ? '<small>automática: acontece sozinha quando funciona</small>' : '';
       const need = missing([l]);
       if (need.length) {
         return `<div class="link locked">

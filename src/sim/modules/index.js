@@ -10,6 +10,8 @@ import { Milharal } from './Milharal.js';
 import { Cisterna } from './Cisterna.js';
 import { Painel } from './Painel.js';
 import { Biodigestor } from './Biodigestor.js';
+import { Pomar } from './Pomar.js';
+import { Colmeias } from './Colmeias.js';
 import { Feira } from './Feira.js';
 import { ConstructionSite } from './ConstructionSite.js';
 
@@ -26,6 +28,8 @@ const KINDS = {
   cisterna: Cisterna,
   painel: Painel,
   biodigestor: Biodigestor,
+  pomar: Pomar,
+  colmeias: Colmeias,
   feira: Feira,
   futuro: Futuro,
 };

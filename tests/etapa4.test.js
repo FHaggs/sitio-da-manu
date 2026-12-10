@@ -314,6 +314,8 @@ test('save da etapa 3 completa começa a etapa 4 com os terrenos novos demarcado
   delete data.modules.horta.store.agua;
   delete data.modules.horta.store.biofertilizante;
   data.missions.index = MISSIONS.findIndex((m) => m.etapa === 4);
+  delete data.missions.id; // saves antigos guardavam só a posição no diário
+  delete data.missions.last;
 
   const sim = new Simulation();
   assert.equal(sim.load(data), true);

@@ -15,10 +15,15 @@ export function sane(sim) {
       assert.ok(v <= cap + 1e-9, `${m.id}.output.${k} = ${v} passou do limite ${cap}`);
     }
     for (const r of m.outputKeys()) assert.ok(Number.isFinite(m.available(r)) && m.available(r) >= 0, `${m.id}.available(${r})`);
-    for (const k of ['energy', 'gas', 'umidade', 'sujeira', 'pop', 'fill']) {
-      if (m[k] !== undefined) assert.ok(Number.isFinite(m[k]) && m[k] >= -1e-9, `${m.id}.${k} = ${m[k]}`);
+    for (const k of ['energy', 'gas', 'umidade', 'sujeira', 'pop', 'fill', 'adubo', 'galinhas', 'polinizado']) {
+      if (typeof m[k] !== 'function' && m[k] !== undefined) assert.ok(Number.isFinite(m[k]) && m[k] >= -1e-9, `${m.id}.${k} = ${m[k]}`);
+    }
+    for (const k of ['maturity', 'galhada', 'pragas', 'forca', 'honey', 'fruitProgress']) {
+      if (typeof m[k] !== 'function' && m[k] !== undefined) assert.ok(Number.isFinite(m[k]) && m[k] >= -1e-9 && m[k] <= 1 + 1e-9, `${m.id}.${k} = ${m[k]}`);
     }
   }
+  const col = sim.modules.get('colmeias');
+  if (col && !col.isSite) assert.ok(col.colonies >= 1 && col.colonies <= col.def.maxColonies, `colmeias ${col.colonies}`);
   const h = sim.modules.get('horta');
   assert.ok(h.umidade >= 0 && h.umidade <= 1, `umidade ${h.umidade}`);
   const p = sim.modules.get('painel');
@@ -88,6 +93,9 @@ const FONTE = {
   minhoca: 'minhocario',
   lemna: 'lemna',
   biofertilizante: 'biodigestor',
+  fruta: 'pomar',
+  galhos: 'pomar',
+  mel: 'colmeias',
 };
 
 /**
@@ -121,6 +129,21 @@ export function volta(sim, { ate = 99 } = {}) {
     move(sim, 'vaca', 'leite', 'casa');
     move(sim, 'milharal', 'capim', 'vaca');
   }
+  // pomar e abelhas: frutas e mel para a cozinha, poda, galinhas contra as lagartas
+  if (ok('pomar')) {
+    const pomar = M('pomar');
+    move(sim, 'pomar', 'fruta', 'casa', falta(casa, 'fruta', 4));
+    if (pomar.galhada >= 0.6) sim.action('pomar', 'podar');
+    const chamar = pomar.pragas >= 0.4 || sim.links.freshness('galinhas-pomar', sim.now) < 0.4;
+    if (chamar && pomar.galinhas <= 0 && !sim.clock.isNight) sim.action('pomar', 'galinhas');
+    // um pouco de composto para as árvores (antes da horta levar tudo)
+    move(sim, 'composteira', 'composto', 'pomar', Math.max(falta(pomar, 'composto', 2), fresh(sim, 'composto', 'pomar') < 0.4 ? 1 : 0));
+  }
+  if (ok('colmeias')) {
+    move(sim, 'colmeias', 'mel', 'casa', falta(casa, 'mel', 2));
+    if (M('colmeias').canSplit()) sim.action('colmeias', 'dividir');
+  }
+
   // galinhas: um pouco de cada comida (e mais uma porção quando a ligação começa a esfriar)
   const repor = (res, n) => Math.max(falta(g, res, n), fresh(sim, res, 'galinheiro') < 0.5 ? 1 : 0);
   if (ok('milharal')) move(sim, 'milharal', 'milho', 'galinheiro', repor('milho', 3));
@@ -166,6 +189,7 @@ export function volta(sim, { ate = 99 } = {}) {
   const seco = () => Math.max(0, comp.greens() - comp.browns() + 2);
   spread(sim, 'bosque', 'folhas', [['composteira', Math.ceil(seco() / 2)]]);
   if (ok('milharal')) spread(sim, 'milharal', 'palha', [['composteira', Math.max(1, Math.floor(seco() / 2))]]);
+  if (ok('pomar')) spread(sim, 'pomar', 'galhos', [['composteira', Math.max(fresh(sim, 'galhos', 'composteira') < 0.5 ? 1 : 0, Math.floor(seco() / 2))]]);
   if (comp.turnTime <= 0) sim.action('composteira', 'revirar');
 
   // adubo: húmus, composto e biofertilizante para a horta e a roça; o que sobrar aduba o bosque
@@ -191,6 +215,8 @@ export function volta(sim, { ate = 99 } = {}) {
     const vender = [
       ['horta', 'verdura'],
       ['galinheiro', 'ovo'],
+      ['pomar', 'fruta'],
+      ['colmeias', 'mel'],
       ['vaca', 'leite'],
       ['milharal', 'milho'],
       ['minhocario', 'humus'],

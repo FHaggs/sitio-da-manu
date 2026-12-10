@@ -6,6 +6,7 @@
 // e para saber se a ligação já existe: a entrega conta pelo recurso e pelo destino.
 // auto: a ligação acontece sozinha (chuva, cano de gás, fios do painel), enquanto o
 // sistema estiver funcionando. route: como mostrar a ligação na janela dos ciclos.
+// how: o que a Manu faz para a ligação automática acontecer (quando depende dela).
 
 export const LINK_WINDOW = 360; // segundos de jogo (um dia e meio)
 
@@ -41,6 +42,24 @@ export const LINKS = [
   { id: 'biofert-milharal', res: 'biofertilizante', from: 'biodigestor', to: 'milharal', text: 'Biofertilizante aduba a roça' },
   { id: 'energia-cisterna', res: 'energia', from: 'painel', to: 'cisterna', auto: true, text: 'O sol liga a bomba d’água da cisterna' },
   { id: 'energia-casa', res: 'energia', from: 'painel', to: 'casa', auto: true, text: 'O sol guardado na bateria acende a casa à noite' },
+
+  // etapa 5 · pomar e abelhas
+  { id: 'frutas-cozinha', res: 'fruta', from: 'pomar', to: 'casa', text: 'Frutas do pomar viram comida' },
+  { id: 'mel-cozinha', res: 'mel', from: 'colmeias', to: 'casa', text: 'O mel das abelhas adoça a cozinha' },
+  { id: 'composto-pomar', res: 'composto', from: 'composteira', to: 'pomar', text: 'Composto aduba as árvores do pomar' },
+  { id: 'galhos-composteira', res: 'galhos', from: 'pomar', to: 'composteira', text: 'Galhos da poda são material seco do composto' },
+  {
+    id: 'galinhas-pomar',
+    res: 'esterco',
+    from: 'galinheiro',
+    to: 'pomar',
+    auto: true,
+    route: '🐔 🐛 → 🍊',
+    how: 'chame as galinhas no painel do pomar',
+    text: 'As galinhas comem as lagartas e adubam o chão do pomar',
+  },
+  { id: 'flores-abelhas', res: 'nectar', from: 'pomar', to: 'colmeias', auto: true, text: 'As flores do pomar dão néctar para as abelhas' },
+  { id: 'abelhas-pomar', res: 'polinizacao', from: 'colmeias', to: 'pomar', auto: true, text: 'As abelhas polinizam as flores, que viram frutas' },
 ];
 
 export const LINK_BY_ID = Object.fromEntries(LINKS.map((l) => [l.id, l]));
@@ -106,5 +125,25 @@ export const CYCLES = [
     name: 'Ciclo do Biofertilizante',
     path: 'Capineira → Mimosa → Biodigestor → Capineira',
     links: ['capim-vaca', 'esterco-biodigestor', 'biofert-milharal'],
+  },
+
+  // etapa 5
+  {
+    id: 'pomar',
+    name: 'Ciclo do Pomar',
+    path: 'Pomar → Cozinha → Composteira → Pomar',
+    links: ['frutas-cozinha', 'restos-composteira', 'composto-pomar'],
+  },
+  {
+    id: 'abelhas',
+    name: 'Ciclo das Abelhas',
+    path: 'Flores → Abelhas → Frutas e flores novas',
+    links: ['flores-abelhas', 'abelhas-pomar'],
+  },
+  {
+    id: 'agrofloresta',
+    name: 'Ciclo da Agrofloresta',
+    path: 'Poda → Composteira → Pomar ← Galinhas',
+    links: ['galhos-composteira', 'composto-pomar', 'galinhas-pomar'],
   },
 ];

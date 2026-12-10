@@ -100,7 +100,7 @@ export class Composteira extends FarmModule {
     return null;
   }
 
-  status() {
+  status(sim) {
     const v = this.greens();
     const s = this.browns();
     const cap = this.def.sharedCap;
@@ -108,7 +108,7 @@ export class Composteira extends FarmModule {
     return [
       { label: 'Estado', value: STATE_TEXT[this.state], tone: this.state === 'vazia' ? undefined : tone },
       { label: 'Verde (restos 🍃, esterco 💩)', value: String(v), bar: v / cap },
-      { label: 'Seco (folhas 🍂, palha 🌾)', value: String(s), bar: s / cap },
+      { label: sim?.resourceUnlocked('galhos') ? 'Seco (folhas 🍂, palha 🌾, galhos 🪵)' : 'Seco (folhas 🍂, palha 🌾)', value: String(s), bar: s / cap },
       {
         label: 'Próximo composto',
         value: this.speed > 0 ? (this.turnTime > 0 ? 'rápido (arejado)' : 'curtindo…') : 'parado',

@@ -1,7 +1,7 @@
 {
   "name": "sitio-da-manu",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Sítio da Manu — jogo 3D de navegador sobre um sítio sustentável off-grid",
   "type": "module",
   "scripts": {

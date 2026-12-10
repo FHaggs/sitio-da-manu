@@ -402,6 +402,8 @@ test('save da etapa 2 carrega com os terrenos ainda demarcados', () => {
   for (const k of ['milho', 'minhoca']) delete data.modules.galinheiro.store[k];
   for (const k of ['leite', 'milho', 'capim', 'humus', 'minhocas']) delete data.stats[k];
   data.missions.index = 17; // tinha terminado o diário da etapa 2
+  delete data.missions.id; // saves antigos guardavam só a posição no diário
+  delete data.missions.last;
 
   const sim = new Simulation();
   assert.equal(sim.load(data), true);

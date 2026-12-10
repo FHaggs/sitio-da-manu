@@ -36,6 +36,9 @@ Se algum teste falhar, o site continua com a versão anterior.
 | `M` | janela dos ciclos |
 | arrastar / rodinha | girar a câmera / zoom |
 
+No celular: toque no chão para andar e num lugar para abrir o painel; arraste para girar a câmera
+e faça pinça para o zoom. Em pé, o painel abre como uma gaveta embaixo da tela e rola com o dedo.
+
 O **Diário da Manu** (canto superior direito) guia as missões, etapa por etapa.
 A **Saúde do Sítio** (canto superior esquerdo) é a porcentagem de ligações ativas entre os
 lugares já construídos: cada entrega liga um módulo ao outro e fica ativa por um dia e meio de jogo.
@@ -54,11 +57,13 @@ Abra o painel do terreno, entregue o material que ele pede e clique no botão de
 | 🏺 Cisterna | 6 🥬 verduras + 6 🥚 ovos | guarda a água da chuva |
 | 🔆 Painel solar | 6 🥛 leite + 6 🌽 milho | energia para a bomba d'água e a casa |
 | ♨️ Biodigestor | 6 💩 esterco + 6 💧 água | biogás para o fogão e biofertilizante |
+| 🍊 Pomar agroflorestal | 4 🟤 húmus + 6 💧 água + 6 🍂 folhas | frutas e galhos da poda |
+| 🐝 Meliponário | 4 🪵 galhos + 4 🍊 frutas | mel e polinização |
 | 🏪 Banca da feira | 6 🌾 palha + 6 🌽 milho | moedas 🪙 |
 
 O capim e a palha do curral vêm do milharal, então a ordem natural é: milharal, curral, minhocário
 (o Diário segue essa ordem). Dá para construir antes da missão pedir: ela conta do mesmo jeito.
-O terreno do pomar continua só demarcado (chega na etapa 5).
+O meliponário pede galhos da poda e frutas, então ele vem depois do pomar.
 
 ## Os ciclos da etapa 2
 
@@ -133,10 +138,40 @@ Biodigestor ──🔥 biogás──▶ Cozinha    Biodigestor ──🧪 biofer
 * Ligações automáticas (chuva, sol e gás) aparecem como "automática" na janela dos ciclos:
   elas acontecem sozinhas enquanto o sistema está funcionando.
 
+## Etapa 5: pomar e abelhas (agrofloresta)
+
+```
+Pomar ──🍊 frutas──▶ Cozinha ──🍃 restos──▶ Composteira ──🟫 composto──▶ Pomar
+Pomar ──🪵 galhos da poda──▶ Composteira          Galinhas ──🐛 comem as lagartas──▶ Pomar
+Pomar ──🌼 flores (néctar)──▶ Abelhas ──🐝 polinização──▶ Pomar ──🍯 mel──▶ Cozinha
+```
+
+* **Ciclo do Pomar**: Pomar → Cozinha → Composteira → Pomar
+* **Ciclo das Abelhas**: Flores → Abelhas → Frutas e flores novas
+* **Ciclo da Agrofloresta**: Poda → Composteira → Pomar ← Galinhas
+
+Itens novos no carrinho: 🍊 frutas, 🪵 galhos e 🍯 mel.
+
+* **Pomar agroflorestal**: bananeiras, laranjeiras e uma mangueira plantadas juntas com
+  feijão-guandu. As árvores ficam adultas em menos de dois dias e aí dão frutas mais rápido. Adubo
+  (composto, húmus ou biofertilizante) guardado lá faz crescer e dar frutas 1,5x mais rápido.
+  Na seca, menos frutas.
+* **Poda**: a galhada cresce e fecha a copa; sem luz embaixo, saem menos frutas. A poda abre a
+  copa e rende galhos, que são material seco para a composteira (o que não cabe na pilha fica no
+  chão, cobrindo a terra, e aduba).
+* **Lagartas e galinhas**: com o tempo aparecem lagartas, que comem folhas e flores. Nada de
+  veneno: a Manu chama as galinhas (de dia), que comem os bichinhos, ganham proteína e adubam o
+  chão com o esterco. De noite elas voltam para o poleiro.
+* **Meliponário**: caixas de jataí, abelha sem ferrão. De dia e sem chuva, as abelhas visitam as
+  flores (mais na primavera, menos na seca) e fazem mel. Flor polinizada vira fruta: com as
+  abelhas, o pomar dá 1,6x mais frutas. Colmeia forte pode ser dividida (até 3 caixas): mais mel.
+* A cozinha ganha salada de frutas, vitamina de banana, bolo de mel e doce de manga com mel.
+  As receitas aparecem na dica da cozinha conforme os ingredientes chegam ao sítio.
+
 ## Etapa 6: progressão (feira, moedas e automações)
 
 A **banca da feira** fica perto da porteira. A Manu deixa lá o que sobra no sítio
-(🥬 2, 🥚 2, 🌽 2, 🥛 3, 🧪 3 e 🟤 4 moedas) e, das 7h às 18h, os fregueses entram pela porteira e
+(🥬 2, 🥚 2, 🍊 2, 🌽 2, 🥛 3, 🧪 3, 🟤 4 e 🍯 5 moedas) e, das 7h às 18h, os fregueses entram pela porteira e
 compram uma coisa cada, revezando os produtos. As moedas vão para o cofrinho (🪙 no canto de cima),
 que abre a janela de **melhorias e automações** (também pelo painel da banca):
 
@@ -154,8 +189,6 @@ que abre a janela de **melhorias e automações** (também pelo painel da banca)
 As automações contam como entregas normais: mantêm as ligações ativas e a Saúde do Sítio alta.
 Preços e custos ficam em `src/config/economy.js`.
 
-O Diário pula da etapa 4 para a 6: a etapa 5 (pomar e abelhas) ainda não foi feita.
-
 ## Estrutura
 
 ```
@@ -170,7 +203,7 @@ src/
   sim/             simulação pura (roda no Node, sem 3D)
     Simulation.js    relógio, módulos, carrinho, entregas, moedas, automações, salvar
     Weather.js       estações, chuva e previsão do tempo
-    modules/         regras de cada módulo (Horta, Galinheiro, Lemna, Vaca, Minhocário…)
+    modules/         regras de cada módulo (Horta, Galinheiro, Lemna, Vaca, Pomar, Colmeias…)
                      e o ConstructionSite (terreno esperando material para a obra)
   world/           tudo que é 3D
     Terrain.js, Sky.js, Decor.js, Rain.js
@@ -205,6 +238,6 @@ As vistas em `world/views/` leem esse estado e desenham.
       carrinho, painéis, ligações, Saúde do Sítio, missões e salvamento
 - [x] **3. Ciclo animal**: minhocário, vaca leiteira, milharal e capineira; construções
 - [x] **4. Off-grid**: cisterna e chuva, estações, painel solar, biodigestor
-- [ ] **5. Pomar e abelhas**: agrofloresta, polinização, galinhas no pomar
+- [x] **5. Pomar e abelhas**: agrofloresta, poda, polinização, galinhas no pomar, mel
 - [x] **6. Progressão**: feira, moedas, construções, automações
 - [ ] **7. Acabamento**: sons, partículas, tela inicial completa

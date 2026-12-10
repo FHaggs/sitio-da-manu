@@ -25,7 +25,7 @@ export class Diary {
         <div class="diary-head"><span>📔 Diário da Manu</span><span class="diary-count">${count}</span></div>
         <div class="diary-mission done"><div class="diary-check">✓</div>
           <div><div class="diary-text">Diário completo! 🎉</div>
-          <div class="diary-hint">O sítio vive do sol e da chuva, e a feira transforma o que sobra em melhorias. Em breve chegam o pomar e as abelhas. Até lá, mantenha a Saúde do Sítio lá no alto!</div></div>
+          <div class="diary-hint">O sítio vive do sol e da chuva, a agrofloresta e as abelhas dão frutas e mel, e a feira transforma o que sobra em melhorias. Agora é cuidar de tudo e manter a Saúde do Sítio lá no alto!</div></div>
         </div>`;
       return;
     }

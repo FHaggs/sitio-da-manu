@@ -1,14 +1,17 @@
 // Etapa 6 (Progressão): a feira vende o que sobra e as moedas viram melhorias e automações.
+// (frutas e mel chegam na etapa 5, com o pomar e as abelhas)
 // Mexa aqui para balancear preços e custos.
 
 /** Quanto cada freguês paga por produto (em moedas 🪙). */
 export const PRICES = {
   verdura: 2,
   ovo: 2,
+  fruta: 2,
   milho: 2,
   leite: 3,
   biofertilizante: 3,
   humus: 4,
+  mel: 5,
 };
 
 /** Produtos que a banca aceita, na ordem em que aparecem. */

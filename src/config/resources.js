@@ -88,9 +88,30 @@ export const RESOURCES = {
     tip: 'Adubo líquido que sai do biodigestor. Serve para a horta, a roça e as árvores.',
   },
 
+  // etapa 5 · pomar e abelhas
+  fruta: {
+    name: 'Frutas',
+    icon: '🍊',
+    tip: 'Banana, laranja e manga do pomar. Na cozinha viram salada de frutas, vitamina e doce, e as cascas voltam como restos.',
+  },
+  galhos: {
+    name: 'Galhos da poda',
+    short: 'Galhos',
+    icon: '🪵',
+    tipo: 'seco',
+    tip: 'Galhos e folhas cortados na poda do pomar. Material seco, como as folhas e a palha.',
+  },
+  mel: {
+    name: 'Mel',
+    icon: '🍯',
+    tip: 'Mel das abelhas jataí, que não têm ferrão. Adoça o bolo da cozinha e é o produto mais caro da feira.',
+  },
+
   // não vão no carrinho: só aparecem nas ligações automáticas
   biogas: { name: 'Biogás', icon: '🔥', virtual: true },
   energia: { name: 'Energia do sol', icon: '⚡', virtual: true },
+  nectar: { name: 'Néctar das flores', icon: '🌼', virtual: true },
+  polinizacao: { name: 'Polinização', icon: '🐝', virtual: true },
 };
 
 export const resIcon = (id) => RESOURCES[id]?.icon ?? '❔';

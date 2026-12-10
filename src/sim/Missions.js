@@ -1,5 +1,11 @@
 // Diário da Manu: acompanha a missão atual e avisa quando é cumprida.
+// O save guarda o id da missão atual (e o da última cumprida), não só a posição na lista:
+// assim, quando o diário ganha missões novas no meio, o jogo salvo continua do lugar certo.
 import { MISSIONS, ETAPAS } from '../config/missions.js';
+
+/** Saves de antes da etapa 5 guardavam só a posição numa lista sem as missões da etapa 5. */
+const LEGACY = MISSIONS.filter((m) => m.etapa !== 5);
+const FIRST_5 = MISSIONS.findIndex((m) => m.etapa === 5);
 
 function matches(cond, e) {
   if (cond.on !== e.type) return false;
@@ -93,13 +99,38 @@ export class Missions {
   }
 
   serialize() {
-    return { index: this.index, progress: this.progress, parts: { ...this.parts } };
+    return {
+      index: this.index,
+      id: this.current?.id ?? null,
+      last: MISSIONS[this.index - 1]?.id ?? null,
+      progress: this.progress,
+      parts: { ...this.parts },
+    };
   }
 
   load(d) {
     if (!d) return;
-    this.index = Math.min(d.index ?? 0, MISSIONS.length);
-    this.progress = d.progress ?? 0;
-    this.parts = { ...(d.parts ?? {}) };
+    const index = Math.max(0, Math.min(Number.isInteger(d.index) ? d.index : 0, MISSIONS.length));
+    let at = -1;
+    let same = false; // é a mesma missão que estava salva? (então o progresso dela continua valendo)
+    if ('id' in d || 'last' in d) {
+      // save novo: procura pelo id (a lista pode ter mudado de tamanho)
+      at = d.id ? MISSIONS.findIndex((m) => m.id === d.id) : -1;
+      same = at >= 0;
+      if (at < 0 && d.last) {
+        const i = MISSIONS.findIndex((m) => m.id === d.last);
+        if (i >= 0) at = i + 1; // depois da última cumprida (se o diário cresceu, segue para as novas)
+      }
+      if (at < 0) at = index;
+    } else {
+      // save de antes da etapa 5: quem já estava na etapa 6 (ou tinha terminado) volta para a
+      // etapa 5, que é nova. As missões da etapa 6 que já estiverem feitas passam sozinhas depois.
+      const m = LEGACY[index];
+      same = !!m && m.etapa < 5;
+      at = same ? MISSIONS.indexOf(m) : FIRST_5;
+    }
+    this.index = at;
+    this.progress = same ? (d.progress ?? 0) : 0;
+    this.parts = same ? { ...(d.parts ?? {}) } : {};
   }
 }

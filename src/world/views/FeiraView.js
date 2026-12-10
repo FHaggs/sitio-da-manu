@@ -12,7 +12,13 @@ import { SELLABLE } from '../../config/economy.js';
 import { mulberry32 } from '../../utils/math.js';
 
 const COUNTER = { z: 0.45, h: 0.88, w: 3.9 };
-const SLOT_X = SELLABLE.map((_, i) => -1.65 + i * 0.66);
+// um caixote por produto, repartindo o balcão (com mais produtos, caixotes e produtos menores)
+const SLOT_W = Math.min(0.66, (COUNTER.w - 0.1) / SELLABLE.length);
+const SLOT_X = SELLABLE.map((_, i) => (i - (SELLABLE.length - 1) / 2) * SLOT_W);
+const CRATE_W = SLOT_W - 0.08;
+const ITEM_STEP = Math.min(0.17, (CRATE_W - 0.12) / 2);
+const GOODS_K = Math.min(1, SLOT_W / 0.6);
+const TALL = new Set(['leite', 'biofertilizante', 'mel']); // ficam em pé no caixote
 const FLAGS = ['#e0473a', '#f2c14e', '#3f88c5', '#7bb661', '#e07a2f', '#b565a7'];
 const SPOTS = [-1.35, 1.35, -2.0]; // onde os fregueses param (x local, na frente do balcão; o meio é da Manu)
 const SPOT_Z = 1.75;
@@ -37,6 +43,15 @@ function goodsMesh(res) {
       return new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.2, 8), mat('#fbfbf6'));
     case 'biofertilizante':
       return new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.2, 8), mat('#4f7f2c'));
+    case 'fruta':
+      return new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), mat('#f39a1e'));
+    case 'mel': {
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.13, 8), mat('#e39a14', { roughness: 0.35 }));
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.03, 8), mat('#efe2c4'));
+      lid.position.y = 0.075;
+      jar.add(lid);
+      return jar;
+    }
     default:
       return new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.13, 0.11), mat('#5b3a22')); // saquinho de húmus
   }
@@ -94,14 +109,15 @@ export class FeiraView extends BuildableView {
     this.goods = [];
     SELLABLE.forEach((res, i) => {
       const x = SLOT_X[i];
-      this.box(0.56, 0.05, 0.5, mat('#c08d55'), x, COUNTER.h + 0.055, COUNTER.z);
-      for (const dz of [-0.24, 0.24]) this.box(0.56, 0.1, 0.03, mat('#b07d47'), x, COUNTER.h + 0.1, COUNTER.z + dz);
+      this.box(CRATE_W, 0.05, 0.5, mat('#c08d55'), x, COUNTER.h + 0.055, COUNTER.z);
+      for (const dz of [-0.24, 0.24]) this.box(CRATE_W, 0.1, 0.03, mat('#b07d47'), x, COUNTER.h + 0.1, COUNTER.z + dz);
       const items = [];
       for (let k = 0; k < 6; k++) {
         const m = this.dyn(goodsMesh(res));
         const col = k % 3;
         const row = Math.floor(k / 3);
-        this.add(m, x - 0.17 + col * 0.17, COUNTER.h + 0.16 + (res === 'leite' || res === 'biofertilizante' ? 0.05 : 0), COUNTER.z - 0.1 + row * 0.2);
+        m.scale.setScalar(GOODS_K);
+        this.add(m, x + (col - 1) * ITEM_STEP, COUNTER.h + 0.16 + (TALL.has(res) ? 0.05 * GOODS_K : 0), COUNTER.z - 0.1 + row * 0.2);
         m.visible = false;
         items.push(m);
       }

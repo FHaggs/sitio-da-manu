@@ -1,11 +1,15 @@
-// Cozinha (dentro da casa): verduras, ovos, leite… → refeições para a família + restos orgânicos.
+// Cozinha (dentro da casa): verduras, ovos, leite, frutas e mel → refeições para a família + restos orgânicos.
+// O cardápio varia: depois de cada prato, a cozinha tenta a receita seguinte da lista que der para fazer
+// (assim nenhum ingrediente fica encalhado na despensa).
 // Com biogás do biodigestor o fogão esquenta na hora e cozinha quase duas vezes mais rápido.
 import { FarmModule } from '../FarmModule.js';
+import { resIcon } from '../../config/resources.js';
 
 export class Cozinha extends FarmModule {
   constructor(def) {
     super(def);
-    this.cooking = null; // { id, t }
+    this.cooking = null; // { id, t, gas }
+    this.menuTurn = 0; // de onde começa a procurar o próximo prato
   }
 
   recipe(id) {
@@ -16,11 +20,23 @@ export class Cozinha extends FarmModule {
     return Object.entries(r.needs).every(([res, n]) => this.store[res] >= n);
   }
 
+  /** O próximo prato: a receita seguinte do cardápio que der para fazer. { r, k } ou null. */
+  nextRecipe() {
+    const list = this.def.recipes;
+    for (let i = 0; i < list.length; i++) {
+      const k = (this.menuTurn + i) % list.length;
+      if (this.canCook(list[k])) return { r: list[k], k };
+    }
+    return null;
+  }
+
   tick(dt, sim) {
     if (!this.cooking) {
       if (this.isFull('restos')) return; // lixeira cheia: a cozinha para
-      const r = this.def.recipes.find((x) => this.canCook(x));
-      if (!r) return;
+      const next = this.nextRecipe();
+      if (!next) return;
+      const r = next.r;
+      this.menuTurn = (next.k + 1) % this.def.recipes.length;
       for (const [res, n] of Object.entries(r.needs)) this.store[res] -= n;
       this.cooking = { id: r.id, t: 0, gas: this.takeGas(sim) };
       return;
@@ -56,7 +72,7 @@ export class Cozinha extends FarmModule {
     const r = this.cooking && this.recipe(this.cooking.id);
     const restos = this.output.restos;
     const cap = this.def.outputs.restos.cap;
-    const waiting = this.def.recipes.some((x) => this.canCook(x)) ? 'Começando…' : 'Esperando verduras, ovos ou leite';
+    const waiting = this.def.recipes.some((x) => this.canCook(x)) ? 'Começando…' : 'Esperando ingredientes';
     return [
       {
         label: this.cooking?.gas ? 'Fogão a biogás 🔥' : 'Fogão a lenha',
@@ -92,15 +108,24 @@ export class Cozinha extends FarmModule {
     return null;
   }
 
-  tip() {
-    return 'Receitas: panqueca (1 🥬 + 1 🥚 + 1 🥛), fritada (2 🥬 + 1 🥚), salada (3 🥬), queijo minas (2 🥛), ovos mexidos (2 🥚). Cada uma devolve restos para o sítio.';
+  /** Receitas que já dá para fazer no sítio (os ingredientes já existem), com os ingredientes. */
+  tip(sim) {
+    const known = this.def.recipes.filter((r) => !sim || Object.keys(r.needs).every((res) => sim.resourceUnlocked(res)));
+    const list = known.map((r) => {
+      const needs = Object.entries(r.needs)
+        .map(([res, n]) => `${n} ${resIcon(res)}`)
+        .join(' + ');
+      return `${r.name.toLowerCase()} (${needs})`;
+    });
+    return `Receitas: ${list.join(', ')}. O cardápio varia e cada prato devolve restos para o sítio.`;
   }
 
   saveExtra() {
-    return { cooking: this.cooking };
+    return { cooking: this.cooking, menuTurn: this.menuTurn };
   }
 
   loadExtra(d) {
-    this.cooking = d.cooking ?? null;
+    this.cooking = d.cooking && this.recipe(d.cooking.id) ? d.cooking : null;
+    this.menuTurn = Number.isInteger(d.menuTurn) ? d.menuTurn % this.def.recipes.length : 0;
   }
 }

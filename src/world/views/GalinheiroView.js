@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { ModuleView } from './ModuleView.js';
 import { mat, canvasTexture } from '../materials.js';
-import { createChicken } from '../models/chicken.js';
+import { createChicken, HEN_COLORS, HENS_HOME } from '../models/chicken.js';
 import { clamp, dampAngle } from '../../utils/math.js';
 
 const COOP = { x: -3.05, z: -0.5 };
@@ -11,7 +11,6 @@ const DOOR = { x: -1.85, z: -0.5 };
 const RAMP_BOTTOM = { x: -0.4, z: -0.5 };
 const FEEDER = { x: 2.3, z: 2.95 };
 const RUN = { minX: -1.75, maxX: 4.6, minZ: -3.85, maxZ: 3.85 };
-const HEN_COLORS = ['#f4f1ea', '#b8692f', '#c27a3a', '#3b3330', '#8d8a84'];
 
 function rampY(x) {
   return clamp((-0.55 - x) / 1.2, 0, 1) * 0.72;
@@ -206,7 +205,26 @@ export class GalinheiroView extends ModuleView {
     this.manure.scale.set(0.25 + e * 0.45, 0.12 + e * 0.3, 0.25 + e * 0.45);
     this.flies.update(dt, m.dirty);
 
-    for (const h of this.hens) this.updateHen(h, dt, night, m.eating > 0);
+    // a Manu chamou as galinhas para o pomar: três delas estão lá, ciscando
+    const away = (ctx.sim?.modules.get('pomar')?.galinhas ?? 0) > 0;
+    for (const h of this.hens) {
+      if (away && h.i >= HENS_HOME) {
+        h.away = true;
+        h.m.root.visible = false;
+        continue;
+      }
+      if (h.away) {
+        // voltaram do pomar: chegam pelo lado do cercado que fica virado para lá
+        h.away = false;
+        h.inside = false;
+        h.m.root.visible = true;
+        h.x = RUN.maxX - 0.5;
+        h.z = RUN.minZ + 1 + Math.random() * (RUN.maxZ - RUN.minZ - 2);
+        h.state = 'idle';
+        h.timer = 0.3 + Math.random();
+      }
+      this.updateHen(h, dt, night, m.eating > 0);
+    }
   }
 
   updateHen(h, dt, night, snack) {

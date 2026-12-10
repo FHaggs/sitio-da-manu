@@ -10,7 +10,7 @@ import { WorldLabels } from './WorldLabels.js';
 import { resIcon } from '../config/resources.js';
 import { ETAPAS, ETAPA_INTRO } from '../config/missions.js';
 
-export const VERSION = 'versão 0.6 · etapas 4 e 6';
+export const VERSION = 'versão 0.7 · etapas 4, 5 e 6';
 
 export class UI {
   constructor(root, game) {

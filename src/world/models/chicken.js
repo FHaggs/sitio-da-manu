@@ -16,6 +16,11 @@ const G = {
   foot: new THREE.BoxGeometry(0.07, 0.015, 0.09),
 };
 
+/** As cinco galinhas do sítio. As três últimas são as que vão ciscar no pomar quando a Manu chama. */
+export const HEN_COLORS = ['#f4f1ea', '#b8692f', '#c27a3a', '#3b3330', '#8d8a84'];
+/** Quantas galinhas ficam no galinheiro quando as outras vão para o pomar. */
+export const HENS_HOME = 2;
+
 export function createChicken(color) {
   const root = new THREE.Group();
   const body = new THREE.Group();
