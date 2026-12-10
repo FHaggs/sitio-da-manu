@@ -1,5 +1,5 @@
 // Interface do jogo (HTML por cima do canvas 3D). Junta todas as partes da tela.
-import { el, esc, CONTROLS_HTML } from './dom.js';
+import { el, esc, controlsHTML, isTouch } from './dom.js';
 import { Toasts } from './Toasts.js';
 import { InventoryBar } from './InventoryBar.js';
 import { ModulePanel } from './ModulePanel.js';
@@ -72,6 +72,18 @@ export class UI {
 
     this.hover = el('div', { class: 'hover-label hidden' });
     root.append(this.tl, this.tr, this.bottom, this.helpCard, this.br, this.hover);
+
+    // o CSS do celular encaixa o diário em cima do carrinho e os avisos embaixo do relógio
+    if (typeof ResizeObserver === 'function') {
+      const measure = () => {
+        root.style.setProperty('--top-h', `${Math.round(this.tl.getBoundingClientRect().bottom)}px`);
+        root.style.setProperty('--bottom-h', `${Math.round(this.bottom.offsetHeight)}px`);
+      };
+      this.resizer = new ResizeObserver(measure);
+      this.resizer.observe(this.tl);
+      this.resizer.observe(this.bottom);
+      window.addEventListener('resize', measure);
+    }
 
     this.toasts = new Toasts(root);
     this.cycles = new CyclesPanel(root);
@@ -146,9 +158,12 @@ export class UI {
   renderHelp() {
     this.helpCard.innerHTML = `
       <h3>Controles</h3>
-      <div class="controls">${CONTROLS_HTML}
-        <div class="keys"><kbd>C</kbd><kbd>V</kbd></div><div>pegar tudo / entregar tudo</div>
-        <div class="keys"><kbd>M</kbd></div><div>ciclos do sítio</div>
+      <div class="controls">${controlsHTML()}${
+        isTouch()
+          ? ''
+          : `<div class="keys"><kbd>C</kbd><kbd>V</kbd></div><div>pegar tudo / entregar tudo</div>
+        <div class="keys"><kbd>M</kbd></div><div>ciclos do sítio</div>`
+      }
       </div>
       <p class="help-note">O jogo salva sozinho neste navegador.</p>
       <button class="btn secondary small" data-reset>Recomeçar o sítio do zero</button>
@@ -191,7 +206,7 @@ export class UI {
           el('p', {
             text: 'Ajude a Manu a cuidar do sítio. Aqui nada vira lixo: o que sobra de um lugar alimenta o outro. Feche os ciclos e deixe o sítio com 100% de saúde!',
           }),
-          el('div', { class: 'controls', html: CONTROLS_HTML }),
+          el('div', { class: 'controls', html: controlsHTML() }),
           el('div', { class: 'welcome-actions' }, actions),
           el('div', { class: 'version', text: VERSION }),
         ]),

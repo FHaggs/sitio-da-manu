@@ -2,6 +2,10 @@
 // - clique/toque rápido: "clique" (andar ou abrir módulo)
 // - arrastar (botão esquerdo, direito ou dedo): girar a câmera
 // - rodinha ou pinça: zoom
+// No toque o dedo treme mais que o mouse: o "toque rápido" aceita mais movimento.
+// E o "passar por cima" (nome do módulo embaixo do cursor) é só para o mouse.
+
+const TAP_SLOP = { mouse: 6, pen: 8, touch: 14 };
 
 const MOVE_KEYS = {
   up: ['KeyW', 'ArrowUp'],
@@ -37,7 +41,9 @@ export class Input {
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     window.addEventListener('pointermove', (e) => this.onMove(e));
     window.addEventListener('pointerup', (e) => this.onUp(e));
-    window.addEventListener('pointercancel', (e) => this.onUp(e));
+    window.addEventListener('pointercancel', (e) => this.onUp(e, true));
+    // Safari do iPhone ignora o user-scalable=no: a pinça na interface aumentaria a página toda
+    for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
     canvas.addEventListener(
       'wheel',
       (e) => {
@@ -62,13 +68,17 @@ export class Input {
       this.drag = null;
       return;
     }
-    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, moved: 0, button: e.button };
+    const slop = TAP_SLOP[e.pointerType] ?? TAP_SLOP.mouse;
+    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, moved: 0, button: e.button, slop };
   }
 
   onMove(e) {
-    this.mouse.x = e.clientX;
-    this.mouse.y = e.clientY;
-    this.mouse.inside = e.target === this.canvas;
+    if (e.pointerType === 'touch') this.mouse.inside = false;
+    else {
+      this.mouse.x = e.clientX;
+      this.mouse.y = e.clientY;
+      this.mouse.inside = e.target === this.canvas;
+    }
     if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (this.pinch && this.pointers.size === 2) {
@@ -81,19 +91,19 @@ export class Input {
     const d = this.drag;
     if (d && d.id === e.pointerId) {
       d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y));
-      if (d.moved > 6 || d.button === 2) {
+      if (d.moved > d.slop || d.button === 2) {
         this.handlers.rotate?.(e.clientX - d.lastX);
       }
       d.lastX = e.clientX;
     }
   }
 
-  onUp(e) {
+  onUp(e, cancel = false) {
     this.pointers.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
     const d = this.drag;
     if (d && d.id === e.pointerId) {
-      if (d.moved <= 6 && d.button === 0) this.handlers.click?.(e.clientX, e.clientY);
+      if (!cancel && d.moved <= d.slop && d.button === 0) this.handlers.click?.(e.clientX, e.clientY);
       this.drag = null;
     }
   }

@@ -38,6 +38,7 @@ export class Game {
     this.ndc = new THREE.Vector2();
     this.focus = new THREE.Vector3();
     this.focusShift = 0;
+    this.focusBack = 0; // no celular em pé: a câmera olha um pouco antes da Manu
 
     this.near = null; // vista do módulo mais próximo da Manu
     this.openId = null; // módulo com painel aberto
@@ -100,14 +101,21 @@ export class Game {
     }
     this.player.update(dt, move, this.time);
     this.player.setCarrying(this.sim.inventory.total > 0);
-    // com o painel aberto, a câmera desliza um pouco para a Manu não ficar atrás dele
-    const shift = this.openId && window.innerWidth > 760 ? 3.4 : 0;
-    this.focusShift += (shift - this.focusShift) * Math.min(1, dt * 4);
+    // com o painel aberto, a câmera desliza um pouco para a Manu não ficar atrás dele:
+    // no computador o painel fica à direita; no celular em pé ele sobe de baixo
+    const narrow = window.innerWidth <= 760;
+    const portrait = narrow && window.innerHeight > window.innerWidth;
+    const shift = this.openId && !narrow ? 3.4 : 0;
+    const back = this.openId && portrait ? this.rig.distance * 0.36 : 0;
+    const k = Math.min(1, dt * 4);
+    this.focusShift += (shift - this.focusShift) * k;
+    this.focusBack += (back - this.focusBack) * k;
     const r = this.rig.right();
+    const f = this.rig.forward();
     this.focus.set(
-      this.player.position.x + r.x * this.focusShift,
+      this.player.position.x + r.x * this.focusShift - f.x * this.focusBack,
       this.player.position.y,
-      this.player.position.z + r.z * this.focusShift,
+      this.player.position.z + r.z * this.focusShift - f.z * this.focusBack,
     );
     this.rig.update(dt, this.focus);
 

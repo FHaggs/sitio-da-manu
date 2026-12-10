@@ -1,6 +1,7 @@
 // Painel de um módulo: estado, o que dá para pegar, o que dá para entregar e ações.
-// Os botões respondem no "pointerdown" e cada parte só é redesenhada quando muda,
+// Com o mouse, os botões respondem no "pointerdown" e cada parte só é redesenhada quando muda,
 // assim um clique nunca se perde enquanto as barrinhas se atualizam.
+// Com o dedo, o botão só responde ao soltar sem ter arrastado: arrastar em cima dele rola o painel.
 import { el, esc } from './dom.js';
 import { resIcon, resName } from '../config/resources.js';
 import { clamp } from '../utils/math.js';
@@ -23,15 +24,34 @@ export class ModulePanel {
       if (!b || b.disabled) return;
       this.onAct(b.dataset);
     };
+    this.touch = null; // { id, x, y, data }: toque que pode virar um aperto de botão
     this.el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       const b = e.target.closest('button[data-act]');
       if (!b) return;
-      e.preventDefault();
-      act(e.target);
+      if (e.pointerType === 'mouse') {
+        e.preventDefault();
+        act(e.target);
+        return;
+      }
+      // guarda o que o botão faz: ele pode ser redesenhado antes do dedo sair
+      this.touch = b.disabled ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, data: { ...b.dataset } };
     });
+    this.el.addEventListener('pointermove', (e) => {
+      const t = this.touch;
+      if (t && t.id === e.pointerId && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) this.touch = null;
+    });
+    this.el.addEventListener('pointerup', (e) => {
+      const t = this.touch;
+      this.touch = null;
+      if (t && t.id === e.pointerId && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= 10) this.onAct(t.data);
+    });
+    this.el.addEventListener('pointercancel', () => (this.touch = null)); // o navegador começou a rolar
     this.el.addEventListener('click', (e) => {
-      if (e.detail === 0) act(e.target); // teclado (Enter/Espaço)
+      // só o teclado (Enter/Espaço) chega com detail 0: o "click" do mouse e do toque já foi tratado acima
+      if (e.detail === 0) act(e.target);
+      // no celular a descrição mostra só duas linhas: um toque abre o texto todo
+      e.target.closest('.panel-title p')?.classList.toggle('clamp');
     });
   }
 
@@ -43,12 +63,16 @@ export class ModulePanel {
     this.id = id;
     for (const p of Object.values(this.parts)) p.html = null;
     this.el.classList.remove('hidden');
+    document.getElementById('ui')?.classList.add('panel-open');
     this.render();
+    this.parts.status.el.parentElement.scrollTop = 0;
   }
 
   close() {
     this.id = null;
+    this.touch = null;
     this.el.classList.add('hidden');
+    document.getElementById('ui')?.classList.remove('panel-open');
   }
 
   onAct(d) {
@@ -77,7 +101,7 @@ export class ModulePanel {
     this.set(
       'head',
       `<div class="panel-icon">${def.icon}</div>
-       <div class="panel-title"><h2>${esc(def.name)}</h2><p>${esc(def.desc)}</p></div>
+       <div class="panel-title"><h2>${esc(def.name)}</h2><p class="clamp" title="toque para ler tudo">${esc(def.desc)}</p></div>
        <button class="icon-btn small" data-act="close" aria-label="Fechar">✕</button>`,
     );
 
