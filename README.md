@@ -6,6 +6,8 @@ O que sobra de um lugar alimenta o outro, e o objetivo é fechar os ciclos do s�
 Feito com [three.js](https://threejs.org) + [Vite](https://vite.dev), sem nenhum arquivo 3D externo:
 todos os modelos (a Manu, as galinhas, a casa…) são montados por código, em estilo low-poly.
 
+**Jogue no navegador: <https://fhaggs.github.io/sitio-da-manu/>**
+
 ## Como rodar
 
 Precisa do [Node.js](https://nodejs.org) 20 ou mais novo.
@@ -17,6 +19,10 @@ npm test         # testes da simulação (sem 3D)
 npm run build    # gera a versão final em dist/
 npm run preview  # testa a versão final
 ```
+
+O site no GitHub Pages se atualiza sozinho: a cada push no `master`, o workflow
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) roda os testes, faz o build e publica.
+Se algum teste falhar, o site continua com a versão anterior.
 
 ## Como jogar
 
